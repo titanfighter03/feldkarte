@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f5d1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feldkarte">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Feldkarte</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.css">
+<style>
+:root{--grün:#2f5d1e;--grün2:#e7efdf;--ink:#1d2418;--rand:#cfd8c6;--akzent:#d9480f;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:16px/1.45 system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{background:var(--grün);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}
+header h1{font-size:22px;margin:0 12px 0 0;font-weight:700}
+header .such{display:flex;gap:6px;flex:1 1 260px;max-width:420px}
+header input{flex:1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#karte{min-height:0;height:100%}
+aside{border-left:1px solid var(--rand);overflow:auto;padding:12px;background:#fafcf8}
+button,.knopf{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--rand);background:#fff;color:var(--ink);cursor:pointer}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:#fff;font-weight:700}
+header button{border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f0a500;outline-offset:1px}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rand);border-radius:8px;width:100%;background:#fff;color:var(--ink);min-height:44px}
+label{display:block;font-size:14px;margin:8px 0 2px;color:#4a5640}
+h2{font-size:18px;margin:16px 0 8px}
+.summe{background:var(--grün2);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.summe b{font-size:26px}
+.gruppe{margin-top:14px}
+.gkopf{display:flex;align-items:center;gap:8px;font-weight:700;padding:4px 0;border-bottom:2px solid var(--rand)}
+.gkopf .fl{margin-left:auto;font-weight:400;font-size:14px}
+.punkt{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003}
+.feld{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #e6ebe1;border-radius:0;background:none;padding:8px 4px}
+.feld:hover,.feld.aktiv{background:var(--grün2)}
+.feld small{color:#5b6652}
+.leer{color:#5b6652;font-size:15px}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.reihe>*{flex:1 1 auto}
+#formular{background:#fff;border:2px solid var(--akzent);border-radius:12px;padding:12px;margin-bottom:12px}
+#formular h2{margin-top:0}
+.flaeche{font-size:28px;font-weight:700}
+.hinweis{font-size:14px;color:#5b6652}
+.gzeile{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:6px;align-items:center}
+.gzeile input[type=color]{padding:2px;height:44px}
+dialog{border:0;border-radius:12px;max-width:520px;width:calc(100% - 24px);padding:16px}
+dialog::backdrop{background:#0006}
+.hilfe{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:800;background:#fff;border:2px solid var(--akzent);border-radius:10px;padding:8px 14px;font-weight:600;box-shadow:0 2px 8px #0003;max-width:90%;text-align:center}
+.feldname{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 3px #000,0 0 3px #000;text-align:center;line-height:1.2}
+.feldname::before{display:none}
+#auswahl{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:800;background:#fff;border:2px solid var(--akzent);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px #0004;width:min(560px,94%);font-weight:600}
+#auswahl .reihe{margin-top:6px}
+#meldung{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1d2418;color:#fff;padding:10px 16px;border-radius:8px;z-index:2000;display:none}
+#trenner{display:none}
+.jahrleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:var(--grün);color:#fff;border-radius:10px;padding:4px}
+.jahrleiste button{background:transparent;color:#fff;border:0;font-size:24px;min-width:44px;padding:0}
+.jahrleiste b{font-size:20px}
+h3{font-size:16px;margin:16px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.eintrag{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;width:100%;text-align:left;border:0;border-bottom:1px solid #e6ebe1;border-radius:0;background:none;padding:8px 2px;min-height:44px}
+.eintrag:hover{background:var(--grün2)}
+.eintrag .d{font-weight:700;white-space:nowrap}
+.eintrag small{grid-column:2;color:#5b6652}
+.eintrag img{width:56px;height:56px;object-fit:cover;border-radius:6px;grid-row:span 2}
+.ff{display:grid;grid-template-columns:4em minmax(0,1fr);gap:6px;align-items:center;margin-top:6px}
+.ff.jetzt span{font-weight:700}
+dialog label{margin-top:10px}
+dialog h2{margin-top:0}
+.zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#n-vorschau{max-width:100%;max-height:220px;border-radius:8px;display:block;margin-top:8px}
+#bild-gross img{max-width:100%;max-height:80vh;display:block;margin:auto}
+.popfoto{width:200px;max-width:60vw;border-radius:6px;display:block;margin:6px 0;cursor:zoom-in}
+#abgleich-status{font-weight:600}
+@media(max-width:800px){body{height:100vh;height:100dvh}main{grid-template-columns:1fr;grid-template-rows:var(--kh,50dvh) 30px minmax(0,1fr)}aside{border-left:0}
+  #trenner{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--grün2);border-block:1px solid var(--rand);touch-action:none;cursor:ns-resize;user-select:none}
+  #trenner .griff{width:48px;height:5px;border-radius:3px;background:#8a9a7c}
+  #trenner button{min-height:26px;padding:0 10px;font-size:13px;border-radius:13px}
+  header{padding:6px 8px;gap:6px}header h1{font-size:18px;flex:1 1 100%}header .such{flex:1 1 100%;max-width:none}#drucken{display:none}
+  header button{flex:1 1 40%;padding:6px 8px;font-size:15px}header .such button{flex:none}.leaflet-control-attribution{font-size:9px;max-width:70vw}#auswahl{bottom:8px;padding:8px}}
+.ort-knopf{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
+@media print{header,aside .reihe,#formular,#auswahl,.leaflet-control-container,.hilfe{display:none!important}main{grid-template-columns:1fr 300px}body{overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Feldkarte</h1>
+  <form class="such" id="suche"><input id="ort" placeholder="Ort oder Adresse suchen" aria-label="Ort suchen"><button>Suchen</button></form>
+  <button class="haupt" id="flst">+ Feld aus Flurstücken</button>
+  <button id="neu">Feld selbst einzeichnen</button>
+  <button id="drucken">Drucken</button>
+</header>
+<main>
+  <div id="karte" style="position:relative"><div id="auswahl" hidden><span id="a-text">Flurstücke anklicken, die zum Feld gehören.</span><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin:6px 0 0"><input type="checkbox" id="a-verbinden" checked style="width:22px;min-height:22px;margin:0"> Flurstücke zu einer Fläche verbinden</label><div class="reihe"><button class="haupt" id="a-neu" disabled>Als neues Feld übernehmen</button><button id="a-dazu" hidden></button><button id="a-ab">Abbrechen</button></div></div></div>
+  <div id="trenner" role="separator" aria-label="Kartengröße ändern"><button data-h="30" aria-label="Karte klein">Karte klein</button><span class="griff"></span><button data-h="70" aria-label="Karte groß">Karte groß</button></div>
+  <aside>
+    <div id="formular" hidden>
+      <h2 id="ftitel">Feld bearbeiten</h2>
+      <div class="flaeche"><span id="fha">0,00</span> ha <span class="hinweis" id="fquelle">auf der Karte gemessen</span></div>
+      <div class="hinweis" id="f-flst"></div>
+      <label for="f-name">Schlagname</label><input id="f-name" placeholder="z. B. Am Weiher">
+      <label for="f-gruppe">Gruppe</label><select id="f-gruppe"></select>
+      <label for="f-kultur">Kultur <span class="jtext"></span></label><input id="f-kultur" list="kulturen" placeholder="z. B. Winterweizen">
+      <details id="f-ff"><summary style="cursor:pointer;margin-top:6px;color:#4a5640;font-size:14px">Fruchtfolge: andere Jahre</summary><div id="f-ffliste"></div></details>
+      <datalist id="kulturen"></datalist>
+      <label for="f-feldblock">Feldblock / InVeKoS-Nr. (freiwillig)</label><input id="f-feldblock">
+      <label for="f-amtlich">Fläche laut Antrag in ha (freiwillig)</label><input id="f-amtlich" inputmode="decimal" placeholder="leer = Kartenfläche">
+      <label for="f-notiz">Bemerkung</label><textarea id="f-notiz" rows="2"></textarea>
+      <h3>Arbeiten <span class="jtext hinweis"></span></h3>
+      <div id="f-arbeiten"></div>
+      <div class="reihe"><button id="f-arbeit-neu">+ Arbeit eintragen</button></div>
+      <p class="hinweis">Pflanzenschutz bitte in der kostenlosen JKI-App DiPAgE dokumentieren (ab 2027 digital Pflicht).</p>
+      <h3>Notizen und Fotos</h3>
+      <div id="f-notizen"></div>
+      <div class="reihe"><button id="f-notiz-neu">+ Notiz oder Foto</button></div>
+      <div class="reihe">
+        <button class="haupt" id="f-fertig">Fertig</button>
+        <button id="f-verbinden" hidden>Zu einem Schlag verbinden</button>
+        <button id="f-linie-ok" class="haupt" hidden>Linie übernehmen</button>
+        <button id="f-linie-weg" hidden>Linie verwerfen</button>
+        <button id="f-frei">Grenze freihand ändern</button>
+        <button id="f-form">Umriss ändern</button>
+        <button id="f-zurueck" hidden>Rückgängig</button>
+        <button id="f-weg">Löschen</button>
+      </div>
+    </div>
+
+    <div class="jahrleiste"><button id="j-zurueck" aria-label="Ein Jahr zurück">‹</button><span>Anbaujahr <b id="jahr"></b></span><button id="j-vor" aria-label="Ein Jahr vor">›</button></div>
+    <div class="summe"><span id="anzahl">0 Felder</span><span><b id="gesamt">0,00</b> ha</span></div>
+
+    <label for="farbe">Farbe auf der Karte nach</label>
+    <select id="farbe"><option value="gruppe">Gruppe</option><option value="kultur">Kultur</option></select>
+
+    <div id="liste"></div>
+
+    <h2>Gruppen</h2>
+    <p class="hinweis">Zum Beispiel nach Lage (Hof, Dorf, Talseite), nach Eigentum (Eigentum, Pacht) oder nach Betriebszweig.</p>
+    <div id="gruppen"></div>
+    <div class="reihe"><button id="g-neu">+ Gruppe hinzufügen</button></div>
+
+    <h2>Weitergeben und sichern</h2>
+    <div class="reihe">
+      <button id="excel">Für Excel kopieren</button>
+      <button id="csv">Als Excel-Liste speichern</button>
+    </div>
+    <p class="hinweis">„Für Excel kopieren“, dann in der Ackerschlagkartei im Blatt „Schläge“ auf Zelle A2 klicken und einfügen (Strg+V).</p>
+    <div class="reihe"><button id="kartei">In Ackerschlagkartei übernehmen</button><input type="file" id="kartei-datei" accept=".xlsx" hidden></div>
+    <p class="hinweis">Wählt deine Ackerschlagkartei (.xlsx) aus und trägt Schläge und neue Arbeiten des Anbaujahres ein. Du bekommst eine aktualisierte Kopie zum Speichern.</p>
+    <h2>Abgleich Handy und PC</h2>
+    <p id="abgleich-status" class="hinweis">Noch nicht eingerichtet.</p>
+    <div class="reihe"><button id="abgleich-an" hidden>Mit Google anmelden</button><button id="abgleich-aus" hidden>Abmelden</button></div>
+    <div class="reihe">
+      <button id="sichern">Sicherung speichern</button>
+      <button id="teilen" hidden>Sicherung teilen (WhatsApp, Mail)</button>
+      <label class="knopf" style="margin:0;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:16px">Sicherung laden<input type="file" id="laden" hidden></label>
+    </div>
+    <p class="hinweis">Alles wird automatisch in diesem Browser gespeichert. Die Sicherung bitte ab und zu in den Ordner „Ackerbau“ legen, damit nichts verloren geht.</p>
+    <p class="hinweis">Am Handy (App installiert): Sicherung in WhatsApp lange antippen, „Teilen“ wählen und dann „Feldkarte“. Die Felder werden dann direkt übernommen.</p>
+  </aside>
+</main>
+
+<dialog id="arbeit"><form method="dialog" id="a-form">
+  <h2 id="a-titel">Arbeit eintragen</h2>
+  <div class="zwei"><div><label for="a-datum">Datum</label><input type="date" id="a-datum" required></div>
+  <div><label for="a-art">Arbeit</label><select id="a-art">
+    <option>Düngen</option><option>Säen</option><option>Pflanzen</option>
+    <optgroup label="Bodenbearbeitung"><option>Pflügen</option><option>Grubbern</option><option>Eggen</option><option>Walzen</option><option>Kalken</option></optgroup>
+    <optgroup label="Pflege"><option>Striegeln</option><option>Hacken</option></optgroup>
+    <optgroup label="Grünland"><option>Mähen</option><option>Wenden</option><option>Schwaden</option><option>Pressen</option></optgroup>
+    <option>Ernte</option><option>Sonstiges</option></select></div></div>
+  <label for="a-mittel" id="a-mittel-l">Dünger</label><input id="a-mittel" list="a-mittel-liste"><datalist id="a-mittel-liste"></datalist>
+  <div class="zwei"><div><label for="a-menge" id="a-menge-l">Menge je ha</label><input id="a-menge" inputmode="decimal"></div>
+  <div id="a-einheit-box"><label for="a-einheit">Einheit</label><select id="a-einheit"></select></div>
+  <div id="a-feuchte-box" hidden><label for="a-feuchte">Feuchte (%)</label><input id="a-feuchte" inputmode="decimal"></div></div>
+  <div class="zwei"><div id="a-flaeche-box"><label for="a-flaeche">Bearbeitete Fläche (ha)</label><input id="a-flaeche" inputmode="decimal"></div>
+  <div><label for="a-stunden">Stunden</label><input id="a-stunden" inputmode="decimal"></div></div>
+  <label for="a-wer">Wer</label><input id="a-wer" list="a-wer-liste"><datalist id="a-wer-liste"></datalist>
+  <label for="a-bem">Bemerkung</label><input id="a-bem">
+  <div class="reihe"><button class="haupt" id="a-speichern" value="ok">Speichern</button><button type="button" id="a-loeschen">Löschen</button><button type="button" id="a-abbrechen">Abbrechen</button></div>
+</form></dialog>
+<dialog id="notiz"><form method="dialog" id="n-form">
+  <h2 id="n-titel">Notiz oder Foto</h2>
+  <label for="n-text">Notiz</label><textarea id="n-text" rows="3" placeholder="z. B. Wildschaden, nasse Stelle, Steine"></textarea>
+  <label class="knopf" style="display:flex;align-items:center;justify-content:center;margin-top:10px;color:var(--ink);font-size:16px">Foto aufnehmen oder auswählen<input type="file" id="n-foto" accept="image/*" hidden></label>
+  <img id="n-vorschau" alt="" hidden>
+  <p class="hinweis" id="n-ort">Ort: wird ermittelt …</p>
+  <div class="reihe"><button type="button" id="n-ortwahl">Ort auf der Karte antippen</button></div>
+  <div class="reihe"><button class="haupt" id="n-speichern" value="ok">Speichern</button><button type="button" id="n-loeschen">Löschen</button><button type="button" id="n-abbrechen">Abbrechen</button></div>
+</form></dialog>
+<dialog id="bild-gross"><img id="bild-gross-img" alt="Foto"><div class="reihe"><button id="bild-zu">Schließen</button></div></dialog>
+<dialog id="frage"><p id="frage-text"></p><div class="reihe"><button id="frage-nein">Abbrechen</button><button class="haupt" id="frage-ja">Ja</button></div></dialog>
+<div id="meldung"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>window.FIREBASE_CONFIG={apiKey:"AIzaSyD9Mm0SvraDEF40OAy_LkQ8lO5rLEqrRPQ",authDomain:"feldkarte.firebaseapp.com",projectId:"feldkarte",storageBucket:"feldkarte.firebasestorage.app",messagingSenderId:"677329540643",appId:"1:677329540643:web:2f5947e0e49b24c44c0396"};</script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.min.js"></script>
+<script>
+{
+const SCHLUESSEL='feldkarte-v1';
+const FARBEN=['#f4c430','#e8590c','#2f9e44','#1c7ed6','#ae3ec9','#c2255c','#0ca678','#868e96','#74b816','#5c3d2e'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ha=n=>(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const neueId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let daten={gruppen:[{id:'g1',name:'Ohne Gruppe',farbe:'#f4c430'}],felder:[],ansicht:null,farbeNach:'gruppe'};
+try{const s=JSON.parse(localStorage.getItem(SCHLUESSEL));if(s&&s.felder)daten=Object.assign(daten,s)}catch(e){}
+// ältere Speicherstände: punkte -> form (Liste von Polygonen mit Ringen)
+daten.felder.forEach(f=>{if(!f.form&&f.punkte){f.form=[[f.punkte]];delete f.punkte}});
+// Anbaujahr: ab August wird schon fürs nächste Jahr geplant
+if(!daten.jahr){const d=new Date();daten.jahr=d.getMonth()>=7?d.getFullYear()+1:d.getFullYear()}
+daten.felder.forEach(f=>{if(!f.kulturen){f.kulturen={};if(f.kultur)f.kulturen[daten.jahr]=f.kultur}delete f.kultur;f.arbeiten=f.arbeiten||[];f.notizen=f.notizen||[]});
+const kv=(f,j=daten.jahr)=>(f.kulturen&&f.kulturen[j])||'';
+let speichern=()=>{try{localStorage.setItem(SCHLUESSEL,JSON.stringify(daten))}catch(e){melde('Speichern im Browser nicht möglich. Bitte Sicherung speichern.')}};
+
+function melde(t){const m=$('meldung');m.textContent=t;m.style.display='block';clearTimeout(melde.t);melde.t=setTimeout(()=>m.style.display='none',3500)}
+function frage(text){return new Promise(ok=>{const d=$('frage');$('frage-text').textContent=text;d.showModal();$('frage-ja').onclick=()=>{d.close();ok(true)};$('frage-nein').onclick=()=>{d.close();ok(false)}})}
+
+// Fläche einer Fläche auf der Kugel in m²
+function flaeche(pkte){const R=6378137,r=Math.PI/180;let a=0;for(let i=0;i<pkte.length;i++){const p=pkte[i],q=pkte[(i+1)%pkte.length];a+=(q[1]-p[1])*r*(2+Math.sin(p[0]*r)+Math.sin(q[0]*r))}return Math.abs(a*R*R/2)}
+const formFlaeche=form=>form.reduce((s,poly)=>s+poly.reduce((t,ring,i)=>t+(i?-1:1)*flaeche(ring),0),0);
+// Leaflet-Koordinaten in einheitliche Form [[[ [lat,lng],... ]]] bringen
+function alsForm(ll){if(ll[0] instanceof L.LatLng)ll=[[ll]];else if(ll[0][0] instanceof L.LatLng)ll=[ll];return ll.map(poly=>poly.map(ring=>ring.map(p=>[p.lat,p.lng])))}
+const feldHa=f=>{const amt=parseFloat(String(f.amtlich||'').replace(',','.'));return amt>0?amt:f.ha||0};
+
+// Karte
+const karte=L.map('karte',{zoomControl:true,maxZoom:21}).setView(daten.ansicht?.mitte||[48.66,9.0],daten.ansicht?.zoom||8);
+const luftbild=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,attribution:'Luftbild © Esri, Maxar, Earthstar Geographics'});
+const namen=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19});
+const strassen=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+// Amtliches Luftbild Baden-Württemberg (LGL, DOP 20 cm, Open Data dl-de/by-2-0)
+const dopBW=L.tileLayer.wms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?',{layers:'IMAGES_DOP_20_RGB',format:'image/jpeg',version:'1.3.0',minZoom:11,maxZoom:21,maxNativeZoom:20,attribution:'Luftbild BW: LGL-BW ('+new Date().getFullYear()+'), dl-de/by-2-0'});
+const hybrid=L.layerGroup([L.tileLayer(luftbild._url,{maxZoom:21,maxNativeZoom:19,attribution:luftbild.options.attribution}),dopBW,namen]).addTo(karte);
+const lb=L.layerGroup([luftbild,namen]);
+const ebenenKontrolle=L.control.layers({'Luftbild BW (Geoportal)':hybrid,'Luftbild weltweit (Esri)':lb,'Straßenkarte':strassen},null,{position:'topright'}).addTo(karte);
+L.control.scale({imperial:false}).addTo(karte);
+// Mein Standort (nur über https oder lokal)
+const ortKontrolle=L.control({position:'topleft'});
+ortKontrolle.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<a class="ort-knopf" href="#" role="button" title="Mein Standort" aria-label="Mein Standort"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d2418" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></a>';
+  L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=e=>{e.preventDefault();karte.locate({setView:true,maxZoom:17,enableHighAccuracy:true})};return d};
+ortKontrolle.addTo(karte);
+let ortPunkt=null;
+karte.on('locationfound',e=>{if(ortPunkt)karte.removeLayer(ortPunkt);ortPunkt=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1c7ed6',fillOpacity:1,interactive:false}).addTo(karte)});
+karte.on('locationerror',()=>melde('Standort nicht verfügbar. Bitte Standortfreigabe erlauben.'));
+karte.pm.setLang('de');
+karte.on('moveend',()=>{const c=karte.getCenter();daten.ansicht={mitte:[c.lat,c.lng],zoom:karte.getZoom()};speichern()});
+
+const ebenen={};let aktiv=null,hilfe=null;
+const kulturFarbe={};
+function farbeVon(f){
+  if(daten.farbeNach==='kultur'){const k=kv(f).trim()||'—';if(!kulturFarbe[k])kulturFarbe[k]=FARBEN[Object.keys(kulturFarbe).length%FARBEN.length];return kulturFarbe[k]}
+  return (daten.gruppen.find(g=>g.id===f.gruppe)||daten.gruppen[0]).farbe}
+
+function zeigeHilfe(t){if(!hilfe){hilfe=document.createElement('div');hilfe.className='hilfe';$('karte').appendChild(hilfe)}hilfe.textContent=t;hilfe.hidden=!t}
+
+function zeichneFeld(f){
+  if(ebenen[f.id])karte.removeLayer(ebenen[f.id]);
+  const e=L.polygon(f.form,{color:farbeVon(f),weight:aktiv===f.id?4:2,fillOpacity:.35}).addTo(karte);
+  e.bindTooltip(esc(f.name||'ohne Name')+(kv(f)?'<br>'+esc(kv(f)):'')+'<br>'+ha(feldHa(f))+' ha',{permanent:true,direction:'center',className:'feldname'});
+  e.on('click',ev=>{if(ortWahl)return;if(modus){L.DomEvent.stop(ev);klickFlurstueck(ev.latlng);return}waehle(f.id)});
+  e.on('pm:edit',()=>{f.form=alsForm(e.getLatLngs());f.ha=formFlaeche(f.form)/1e4;f.quelle='karte';speichern();e.setTooltipContent(esc(f.name||'ohne Name')+'<br>'+ha(feldHa(f))+' ha');$('fha').textContent=ha(f.ha);$('fquelle').textContent='auf der Karte gemessen';liste()});
+  e.on('pm:vertexremoved pm:vertexadded',()=>e.fire('pm:edit'));
+  ebenen[f.id]=e;
+}
+function alleZeichnen(){for(const k in kulturFarbe)delete kulturFarbe[k];Object.values(ebenen).forEach(e=>karte.removeLayer(e));for(const k in ebenen)delete ebenen[k];daten.felder.forEach(zeichneFeld)}
+
+function liste(){
+  const sum=daten.felder.reduce((s,f)=>s+feldHa(f),0);
+  $('anzahl').textContent=daten.felder.length+(daten.felder.length===1?' Feld':' Felder');
+  $('gesamt').textContent=ha(sum);
+  $('farbe').value=daten.farbeNach;
+  if(!daten.felder.length){$('liste').innerHTML='<p class="leer">Noch keine Felder. Oben den Ort suchen, auf dem Luftbild hinzoomen und „Neues Feld einzeichnen“ drücken.</p>'}
+  else $('liste').innerHTML=daten.gruppen.map(g=>{
+    const fs=daten.felder.filter(f=>(daten.gruppen.some(x=>x.id===f.gruppe)?f.gruppe:daten.gruppen[0].id)===g.id).sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
+    if(!fs.length)return'';
+    return `<div class="gruppe"><div class="gkopf"><span class="punkt" style="background:${esc(g.farbe)}"></span>${esc(g.name)}<span class="fl">${fs.length} · ${ha(fs.reduce((s,f)=>s+feldHa(f),0))} ha</span></div>`+
+      fs.map(f=>`<button class="feld${aktiv===f.id?' aktiv':''}" data-id="${esc(f.id)}"><span>${esc(f.name||'ohne Name')}<br><small>${esc(kv(f))}</small></span><span>${ha(feldHa(f))} ha</span></button>`).join('')+'</div>'}).join('');
+  $('gruppen').innerHTML=daten.gruppen.map((g,i)=>`<div class="gzeile"><input type="color" value="${esc(g.farbe)}" data-g="${i}" data-t="farbe" aria-label="Farbe"><input value="${esc(g.name)}" data-g="${i}" data-t="name" aria-label="Gruppenname"><button data-weg="${i}" aria-label="Gruppe löschen" title="Gruppe löschen">✕</button></div>`).join('');
+  const sel=$('f-gruppe'),wert=sel.value;sel.innerHTML=daten.gruppen.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');sel.value=wert;
+  $('kulturen').innerHTML=[...new Set(['Winterweizen','Wintergerste','Winterraps','Silomais','Körnermais','Zuckerrüben','Kartoffeln','Sommergerste','Hafer','Roggen','Triticale','Dauergrünland','Kleegras','Brache',...daten.felder.flatMap(f=>Object.values(f.kulturen||{})).filter(Boolean)])].map(k=>`<option value="${esc(k)}">`).join('');
+}
+
+function waehle(id){
+  if(id!==aktiv)freiAus();
+  const vorher=aktiv;aktiv=id;
+  const f=daten.felder.find(x=>x.id===id);
+  if(vorher&&ebenen[vorher]){ebenen[vorher].pm.disable();ebenen[vorher].setStyle({weight:2})}
+  if(!f){$('formular').hidden=true;zeigeHilfe('');liste();return}
+  ebenen[id].setStyle({weight:4});
+  $('formular').hidden=false;
+  $('fha').textContent=ha(f.ha);
+  $('fquelle').textContent=f.quelle==='kataster'?'amtliche Fläche der Flurstücke':'auf der Karte gemessen';
+  $('f-verbinden').hidden=f.form.length<2;
+  $('f-zurueck').hidden=!verlauf.some(v=>v.id===f.id);
+  $('f-flst').textContent=f.flurstuecke?.length?'Flurstücke: '+f.flurstuecke.join(', '):'';
+  $('f-name').value=f.name||'';liste();$('f-gruppe').value=f.gruppe;
+  $('f-kultur').value=kv(f);zeigeFeldExtras(f);$('f-feldblock').value=f.feldblock||'';$('f-amtlich').value=f.amtlich||'';$('f-notiz').value=f.notiz||'';
+  $('f-form').textContent='Umriss ändern';
+  $('formular').scrollIntoView({block:'nearest'});
+}
+function zuFeld(id){const e=ebenen[id];if(e)karte.fitBounds(e.getBounds(),{maxZoom:17,padding:[30,30]});waehle(id)}
+
+// Formular
+$('f-kultur').addEventListener('input',()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;f.kulturen[daten.jahr]=$('f-kultur').value.trim();speichern();zeichneFeld(f);ebenen[f.id].setStyle({weight:4});liste();ffListe(f)});
+['name','feldblock','amtlich','notiz','gruppe'].forEach(k=>$('f-'+k).addEventListener('input',()=>{
+  const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;f[k]=$('f-'+k).value;speichern();zeichneFeld(f);ebenen[f.id].setStyle({weight:4});
+  if(k!=='notiz'&&k!=='feldblock')liste()}));
+$('f-fertig').onclick=()=>{freiAus();if(ebenen[aktiv])ebenen[aktiv].pm.disable();zeigeHilfe('');waehle(null)};
+$('f-form').onclick=()=>{const e=ebenen[aktiv];if(!e)return;freiAus();
+  if(!e.pm.enabled()){const f=daten.felder.find(x=>x.id===aktiv);if(f)merke(f)}
+  if(e.pm.enabled()){e.pm.disable();$('f-form').textContent='Umriss ändern';zeigeHilfe('')}
+  else{e.pm.enable({allowSelfIntersection:false});$('f-form').textContent='Umriss fertig';zeigeHilfe('Ecken ziehen zum Verschieben. Kleine Punkte dazwischen ziehen = neue Ecke. Rechtsklick auf eine Ecke = Ecke löschen.')}};
+// Mehrere Stücke zu einer Fläche verschmelzen
+function verbinde(form){
+  if(typeof turf==='undefined'||form.length<2)return form;
+  const fc=a=>turf.featureCollection(a);
+  const polys=form.map(poly=>turf.polygon(poly.map(r=>[...r,r[0]].map(p=>[p[1],p[0]]))));
+  let u=null;
+  try{u=turf.union(fc(polys))}catch(e){}
+  if(!u||u.geometry.type==='MultiPolygon'){ // winzige Spalten zwischen Flurstücken schließen
+    try{const g=turf.union(fc(polys.map(p=>turf.buffer(p,0.25,{units:'meters'}))));const k=g&&turf.buffer(g,-0.25,{units:'meters'});
+      if(k&&(!u||k.geometry.coordinates.length<=u.geometry.coordinates.length))u=k}catch(e){}}
+  if(!u)return form;
+  try{u=turf.cleanCoords(u)}catch(e){}
+  const teile=u.geometry.type==='Polygon'?[u.geometry.coordinates]:u.geometry.coordinates;
+  return teile.map(poly=>poly.map(r=>r.slice(0,-1).map(c=>[c[1],c[0]])).filter((r,i)=>r.length>2&&(i===0||flaeche(r)>5)));
+}
+// ---------- Rückgängig ----------
+const verlauf=[];
+function merke(f){verlauf.push({id:f.id,form:JSON.parse(JSON.stringify(f.form)),ha:f.ha,quelle:f.quelle,flurstuecke:f.flurstuecke});if(verlauf.length>30)verlauf.shift();$('f-zurueck').hidden=false}
+$('f-zurueck').onclick=()=>{let i=-1;for(let k=verlauf.length-1;k>=0;k--)if(verlauf[k].id===aktiv){i=k;break}if(i<0)return;
+  const v=verlauf.splice(i,1)[0],f=daten.felder.find(x=>x.id===v.id);if(!f)return;
+  Object.assign(f,{form:v.form,ha:v.ha,quelle:v.quelle,flurstuecke:v.flurstuecke});speichern();zeichneFeld(f);const frei=freiAktiv;waehle(f.id);if(frei)freiAn();liste();melde('Rückgängig gemacht.')};
+
+// ---------- Grenze freihand ändern ----------
+// Linie von der Feldgrenze zur Feldgrenze ziehen. Die Grenze dazwischen wird durch die Linie ersetzt.
+let freiAktiv=false,strich=null,strichPkte=[],endPunkt=null,zeichnet=false,abgefangen=false;
+const kc=karte.getContainer();
+const FREI_TOL=30;
+const HILFE_START='An der Feldgrenze ansetzen und mit gedrückter Maustaste die neue Grenze ziehen. Loslassen = Pause: Karte verschieben und am orangen Punkt weiterzeichnen.';
+function freiAn(){const e=ebenen[aktiv];if(!e)return;e.pm.disable();$('f-form').textContent='Umriss ändern';
+  freiAktiv=true;kc.style.touchAction='none';kc.style.cursor='crosshair';
+  $('f-frei').textContent='Freihand fertig';$('f-frei').classList.add('haupt');zeigeHilfe(HILFE_START);linieKnoepfe()}
+function linieWeg(){if(strich){karte.removeLayer(strich);strich=null}if(endPunkt){karte.removeLayer(endPunkt);endPunkt=null}strichPkte=[];zeichnet=false;linieKnoepfe()}
+function freiAus(){if(!freiAktiv)return;freiAktiv=false;linieWeg();karte.dragging.enable();kc.style.touchAction='';kc.style.cursor='';
+  $('f-frei').textContent='Grenze freihand ändern';$('f-frei').classList.remove('haupt');zeigeHilfe('')}
+function linieKnoepfe(){const offen=freiAktiv&&strichPkte.length>1&&!zeichnet;$('f-linie-ok').hidden=!offen;$('f-linie-weg').hidden=!offen}
+$('f-frei').onclick=()=>freiAktiv?freiAus():freiAn();
+const cp=ev=>karte.mouseEventToContainerPoint(ev);
+function abstandGrenze(pt){const f=daten.felder.find(x=>x.id===aktiv);if(!f)return 1e9;let d=1e9;
+  for(const poly of f.form){const R=poly[0].map(p=>karte.latLngToContainerPoint(p));d=Math.min(d,naechster(R,pt).d)}return d}
+function linieFertig(){const pk=strichPkte;linieWeg();zeigeHilfe(HILFE_START);umformen(pk)}
+$('f-linie-ok').onclick=()=>{if(strichPkte.length>1)linieFertig()};
+$('f-linie-weg').onclick=()=>{linieWeg();zeigeHilfe(HILFE_START)};
+kc.addEventListener('pointerdown',ev=>{abgefangen=false;
+  if(!freiAktiv||ev.button>0||ev.target.closest('.leaflet-control,#auswahl,.hilfe'))return;
+  const pt=cp(ev);
+  if(strichPkte.length){ // Weiterzeichnen nur am Linienende, sonst Karte verschieben
+    if(karte.latLngToContainerPoint(strichPkte.at(-1)).distanceTo(pt)>FREI_TOL)return}
+  else if(abstandGrenze(pt)>FREI_TOL)return; // neue Linie nur an der Feldgrenze beginnen
+  ev.preventDefault();ev.stopPropagation();abgefangen=true;zeichnet=true;kc.setPointerCapture(ev.pointerId);
+  if(!strichPkte.length)strichPkte=[karte.containerPointToLatLng(pt)];
+  if(!strich)strich=L.polyline(strichPkte,{color:'#d9480f',weight:4,dashArray:'6 6',interactive:false}).addTo(karte);
+  if(endPunkt){karte.removeLayer(endPunkt);endPunkt=null}linieKnoepfe()},true);
+kc.addEventListener('pointermove',ev=>{if(!freiAktiv||!zeichnet)return;ev.preventDefault();ev.stopPropagation();strichPkte.push(karte.containerPointToLatLng(cp(ev)));strich.setLatLngs(strichPkte)},true);
+kc.addEventListener('pointerup',ev=>{if(!freiAktiv||!zeichnet)return;ev.stopPropagation();zeichnet=false;
+  const ende=karte.latLngToContainerPoint(strichPkte.at(-1)),anfang=karte.latLngToContainerPoint(strichPkte[0]);
+  if(strichPkte.length>2&&anfang.distanceTo(ende)>FREI_TOL&&abstandGrenze(ende)<=FREI_TOL){linieFertig();return}
+  // Pause: Linie bleibt stehen
+  endPunkt=L.circleMarker(strichPkte.at(-1),{radius:10,color:'#fff',weight:3,fillColor:'#d9480f',fillOpacity:1,interactive:false}).addTo(karte);
+  zeigeHilfe('Pause. Karte kann verschoben werden. Zum Weiterzeichnen am orangen Punkt ansetzen. Die Linie muss wieder an der Feldgrenze enden.');linieKnoepfe()},true);
+kc.addEventListener('click',ev=>{if(freiAktiv){ev.stopPropagation()}},true);
+document.addEventListener('keydown',e=>{if(freiAktiv&&e.key==='Enter'&&strichPkte.length>1&&!zeichnet&&!e.target.closest('input,textarea,select'))linieFertig()});
+
+function naechster(R,p){let best=null;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;
+  let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const q=L.point(a.x+t*dx,a.y+t*dy),d=q.distanceTo(p);
+  if(!best||d<best.d)best={i,t,pt:q,d}}return best}
+function bogen(R,von,bis){ // entlang der Grenze vorwärts von "von" bis "bis"
+  const n=R.length,pts=[von.pt];if(!(von.i===bis.i&&von.t<=bis.t)){let k=(von.i+1)%n,sicher=0;while(sicher++<=n){pts.push(R[k]);if(k===bis.i)break;k=(k+1)%n}}pts.push(bis.pt);return pts}
+const pxFlaeche=P=>Math.abs(P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p.x*q.y-q.x*p.y},0)/2);
+function kreuzt(P){const n=P.length,x=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0};
+  for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(x(P[i],P[(i+1)%n],P[j],P[(j+1)%n]))return true}return false}
+function umformen(latlngs){
+  const f=daten.felder.find(x=>x.id===aktiv);if(!f||latlngs.length<2)return;
+  let L_=L.LineUtil.simplify(latlngs.map(ll=>karte.latLngToLayerPoint(ll)),1.5);
+  if(L_.length<2)return;
+  const TOL=30;
+  // Teilfläche finden, an deren Grenze die Linie beginnt
+  let wahl=null;f.form.forEach((poly,pi)=>{const R=poly[0].map(p=>karte.latLngToLayerPoint(p));const a=naechster(R,L_[0]),b=naechster(R,L_.at(-1));const d=a.d+b.d;if(!wahl||d<wahl.d)wahl={pi,R,a,b,d}});
+  if(!wahl||wahl.a.d>TOL||wahl.b.d>TOL){melde('Die Linie muss an der Feldgrenze anfangen und dort auch wieder enden.');return}
+  const {R,a,b}=wahl;const linie=[a.pt,...L_.slice(1,-1),b.pt];
+  const k1=[...linie,...bogen(R,b,a).slice(1,-1)];
+  const k2=[...linie,...bogen(R,a,b).reverse().slice(1,-1)];
+  const kand=[k1,k2].filter(P=>P.length>2).map(P=>({P,A:pxFlaeche(P),x:kreuzt(P)})).sort((p,q)=>(p.x-q.x)||(q.A-p.A));
+  if(!kand.length||kand[0].A<1){melde('Das hat nicht geklappt. Bitte die Linie nochmal ziehen.');return}
+  if(kand[0].x)melde('Achtung: Die neue Grenze überkreuzt sich. Ggf. „Rückgängig“ drücken.');
+  merke(f);
+  const ring=L.LineUtil.simplify(kand[0].P,0.5).map(p=>{const ll=karte.layerPointToLatLng(p);return[ll.lat,ll.lng]});
+  f.form[wahl.pi]=[ring,...f.form[wahl.pi].slice(1)];f.ha=formFlaeche(f.form)/1e4;f.quelle='karte';
+  speichern();zeichneFeld(f);ebenen[f.id].setStyle({weight:4});$('fha').textContent=ha(f.ha);$('fquelle').textContent='auf der Karte gemessen';liste()}
+
+$('f-verbinden').onclick=()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;
+  if(ebenen[f.id])ebenen[f.id].pm.disable();
+  const neu=verbinde(f.form);
+  if(neu.length===f.form.length){melde('Die Stücke liegen nicht aneinander und bleiben getrennt.');return}
+  merke(f);f.form=neu;speichern();zeichneFeld(f);waehle(f.id);
+  melde(neu.length===1?'Zu einer Fläche verbunden.':'Verbunden. Einige Stücke liegen getrennt und bleiben eigene Teilflächen.')};
+$('f-weg').onclick=async()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;
+  if(!await frage(`Feld „${f.name||'ohne Name'}“ wirklich löschen?`))return;
+  karte.removeLayer(ebenen[f.id]);delete ebenen[f.id];daten.felder=daten.felder.filter(x=>x!==f);speichern();zeigeHilfe('');waehle(null)};
+
+// Neues Feld
+$('neu').onclick=()=>{
+  modusAus();
+  if(karte.getZoom()<14)melde('Tipp: Erst näher an das Feld heranzoomen, dann geht das Einzeichnen genauer.');
+  waehle(null);
+  karte.pm.enableDraw('Polygon',{allowSelfIntersection:false,templineStyle:{color:'#d9480f'},hintlineStyle:{color:'#d9480f',dashArray:[5,5]},pathOptions:{color:'#d9480f'}});
+  zeigeHilfe('Ecken des Feldes nacheinander anklicken. Zum Abschließen den ersten Punkt nochmal anklicken.');
+};
+karte.on('pm:create',ev=>{
+  const punkte=ev.layer.getLatLngs()[0].map(p=>[p.lat,p.lng]);karte.removeLayer(ev.layer);zeigeHilfe('');
+  const f={id:neueId(),name:'',gruppe:daten.gruppen[0].id,kulturen:{},arbeiten:[],notizen:[],feldblock:'',amtlich:'',notiz:'',form:[[punkte]],ha:flaeche(punkte)/1e4,quelle:'karte'};
+  daten.felder.push(f);speichern();zeichneFeld(f);waehle(f.id);$('ftitel').textContent='Neues Feld';$('f-name').focus();
+});
+karte.on('pm:drawend',()=>{if(hilfe&&hilfe.textContent.startsWith('Ecken'))zeigeHilfe('')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){freiAus();karte.pm.disableDraw();zeigeHilfe('')}});
+
+// Liste & Gruppen
+$('liste').onclick=e=>{const b=e.target.closest('[data-id]');if(b){$('ftitel').textContent='Feld bearbeiten';zuFeld(b.dataset.id)}};
+$('farbe').onchange=()=>{daten.farbeNach=$('farbe').value;speichern();alleZeichnen();if(aktiv&&ebenen[aktiv])ebenen[aktiv].setStyle({weight:4})};
+$('gruppen').addEventListener('change',e=>{const i=e.target.dataset.g;if(i==null)return;daten.gruppen[i][e.target.dataset.t]=e.target.value;speichern();alleZeichnen();liste()});
+$('gruppen').addEventListener('click',async e=>{const i=e.target.dataset.weg;if(i==null)return;
+  if(daten.gruppen.length===1){melde('Mindestens eine Gruppe muss bleiben.');return}
+  const g=daten.gruppen[i];if(!await frage(`Gruppe „${g.name}“ löschen? Ihre Felder kommen in „${daten.gruppen[i==0?1:0].name}“.`))return;
+  daten.gruppen.splice(i,1);daten.felder.forEach(f=>{if(f.gruppe===g.id)f.gruppe=daten.gruppen[0].id});speichern();alleZeichnen();liste()});
+$('g-neu').onclick=()=>{daten.gruppen.push({id:neueId(),name:'Neue Gruppe',farbe:FARBEN[daten.gruppen.length%FARBEN.length]});speichern();liste();const ins=$('gruppen').querySelectorAll('input[data-t=name]');const l=ins[ins.length-1];l.focus();l.select()};
+
+// Suche
+$('suche').onsubmit=async e=>{e.preventDefault();const q=$('ort').value.trim();if(!q)return;
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&q='+encodeURIComponent(q));const j=await r.json();
+    if(!j.length){melde('Ort nicht gefunden.');return}karte.setView([+j[0].lat,+j[0].lon],15)}catch(err){melde('Suche nicht möglich (keine Internetverbindung?).')}};
+
+// Export
+const SPALTEN=['Nr','Schlagname','Feldblock / InVeKoS-Nr.','Fläche (ha)','Kultur','Sorte','Vorfrucht','Bemerkung','Gruppe','Flurstücke'];
+function zeilen(){return [...daten.felder].sort((a,b)=>(a.name||'').localeCompare(b.name||'','de')).map((f,i)=>[i+1,f.name||'',f.feldblock||'',ha(feldHa(f)),kv(f),'',kv(f,daten.jahr-1),f.notiz||'',(daten.gruppen.find(g=>g.id===f.gruppe)||{}).name||'',(f.flurstuecke||[]).join(', ')])}
+function laden(name,inhalt,typ){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([inhalt],{type:typ}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const heute=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('excel').onclick=async()=>{
+  if(!daten.felder.length){melde('Noch keine Felder vorhanden.');return}
+  const t=zeilen().map(z=>z.slice(0,8).map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
+  melde(ok?'Kopiert. Jetzt in Excel im Blatt „Schläge“ Zelle A2 anklicken und Strg+V drücken.':'Kopieren hat nicht geklappt. Bitte „Als Excel-Liste speichern“ nutzen.')};
+$('csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  laden('Schlaege '+heute()+'.csv','﻿'+[SPALTEN,...zeilen()].map(z=>z.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
+async function sicherung(mitFotos=true){
+  const fotos={};if(mitFotos)for(const f of daten.felder)for(const n of f.notizen||[])if(n.foto){const d=await fotoHolen(n.id);if(d)fotos[n.id]=d}
+  const gj={type:'FeatureCollection',feldkarte:{gruppen:daten.gruppen,farbeNach:daten.farbeNach,jahr:daten.jahr,fotos},features:daten.felder.map(f=>({type:'Feature',
+    properties:{id:f.id,name:f.name,gruppe:(daten.gruppen.find(g=>g.id===f.gruppe)||{}).name||'',gruppeId:f.gruppe,kultur:f.kultur,feldblock:f.feldblock,amtlich:f.amtlich,notiz:f.notiz,flaeche_ha:+(f.ha||0).toFixed(4),quelle:f.quelle||'karte',flurstuecke:f.flurstuecke||[],kulturen:f.kulturen||{},arbeiten:f.arbeiten||[],notizen:f.notizen||[]},
+    geometry:{type:'MultiPolygon',coordinates:f.form.map(poly=>poly.map(ring=>[...ring,ring[0]].map(p=>[+p[1].toFixed(7),+p[0].toFixed(7)])))}}))};
+  return gj};
+const sicherungsName=()=>'Feldkarte Sicherung '+heute()+'.json';
+$('sichern').onclick=async()=>laden(sicherungsName(),JSON.stringify(await sicherung()),'application/json');
+// Teilen-Knopf (Handy): Sicherung direkt per WhatsApp, Mail usw. verschicken
+{const probe=new File(['{}'],'x.json',{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[probe]}))$('teilen').hidden=false}
+$('teilen').onclick=async()=>{const datei=new File([JSON.stringify(await sicherung())],sicherungsName(),{type:'application/json'});
+  try{await navigator.share({files:[datei],title:'Feldkarte Sicherung'})}catch(e){if(e.name!=='AbortError')laden(datei.name,await datei.text(),'application/json')}};
+$('laden').onchange=async e=>{const datei=e.target.files[0];e.target.value='';if(datei)importiere(await datei.text())};
+async function importiere(text){
+  try{const gj=JSON.parse(text);const neu=[];const gr=gj.feldkarte?.gruppen?JSON.parse(JSON.stringify(gj.feldkarte.gruppen)):[...daten.gruppen];
+    for(const ft of gj.features||[]){const geo=ft.geometry;if(!geo)continue;
+      const polys=geo.type==='Polygon'?[geo.coordinates]:geo.type==='MultiPolygon'?geo.coordinates:[];
+      const form=polys.map(poly=>poly.map(r=>{const ring=r.map(c=>[c[1],c[0]]);if(ring.length>1&&ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1])ring.pop();return ring}).filter(r=>r.length>2)).filter(p=>p.length);
+      if(!form.length)continue;
+      const p=ft.properties||{};let gid=p.gruppeId&&gr.some(g=>g.id===p.gruppeId)?p.gruppeId:null;
+      if(!gid&&p.gruppe){let g=gr.find(x=>x.name===p.gruppe);if(!g){g={id:neueId(),name:String(p.gruppe),farbe:FARBEN[gr.length%FARBEN.length]};gr.push(g)}gid=g.id}
+      const kat=p.quelle==='kataster'&&+p.flaeche_ha>0;
+      neu.push({id:p.id?String(p.id):neueId(),name:String(p.name??p.NAME??p.Name??p.schlag??''),gruppe:gid||gr[0].id,kulturen:p.kulturen&&typeof p.kulturen==='object'?p.kulturen:(p.kultur?{[daten.jahr]:String(p.kultur)}:{}),arbeiten:Array.isArray(p.arbeiten)?p.arbeiten:[],notizen:Array.isArray(p.notizen)?p.notizen:[],feldblock:String(p.feldblock??p.FLIK??''),amtlich:String(p.amtlich??''),notiz:String(p.notiz??''),form,ha:kat?+p.flaeche_ha:formFlaeche(form)/1e4,quelle:kat?'kataster':'karte',flurstuecke:Array.isArray(p.flurstuecke)?p.flurstuecke.map(String):[]})}
+    if(!neu.length){melde('In der Datei wurden keine Felder gefunden.');return}
+    const ersetzen=daten.felder.length?await frage(`${neu.length} Felder gefunden. Sollen die jetzigen ${daten.felder.length} Felder dadurch ERSETZT werden? (Abbrechen = hinzufügen)`):true;
+    if(ersetzen){daten.felder=neu;daten.gruppen=gr.length?gr:daten.gruppen}else{const ids=new Set(daten.felder.map(f=>f.id));neu.forEach(f=>{if(ids.has(f.id))f.id=neueId()});daten.felder.push(...neu);gr.forEach(g=>{if(!daten.gruppen.some(x=>x.id===g.id))daten.gruppen.push(g)})}
+    if(gj.feldkarte?.farbeNach)daten.farbeNach=gj.feldkarte.farbeNach;
+    for(const [id,d] of Object.entries(gj.feldkarte?.fotos||{}))await fotoSpeichern(id,d);
+    notizenZeichnen();
+    speichern();alleZeichnen();liste();karte.fitBounds(L.featureGroup(Object.values(ebenen)).getBounds(),{padding:[30,30]});melde(neu.length+' Felder geladen.')}
+  catch(err){melde('Die Datei konnte nicht gelesen werden. Ist es eine Feldkarte-Sicherung?')}}
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{for(const h of p.files||[]){try{const f=await h.getFile();await importiere(await f.text())}catch(e){}}});
+// Über „Teilen“ an die installierte App geschickte Sicherung (Android) übernehmen
+if(new URLSearchParams(location.search).has('geteilt')&&'caches' in window){(async()=>{try{const c=await caches.open('feldkarte-geteilt');const r=await c.match('geteilt');if(r){await c.delete('geteilt');await importiere(await r.text())}}catch(e){}history.replaceState(null,'',location.pathname)})()}
+$('drucken').onclick=()=>{waehle(null);setTimeout(()=>window.print(),300)};
+
+// ---------- Flurstücke (ALKIS BW, LGL, Open Data dl-de/by-2-0) ----------
+const WFS='https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS';
+const MINZOOM=16;
+karte.createPane('flst').style.zIndex=350;
+const flstRenderer=L.canvas({padding:.3,tolerance:4,pane:'flst'});
+const flstEbene=L.layerGroup();
+const flst=new Map();          // gml_id -> {info, layer}
+let gewaehlt=new Map();        // gml_id -> info
+let modus=false,ladeCtl=null,flstHinweis=null;
+const SM=L.Projection.SphericalMercator;
+const flstName=i=>(i.gemarkung_name?i.gemarkung_name+' ':'')+(i.flurstueckstext||((i.zaehler??'')+(i.nenner?'/'+i.nenner:'')));
+function flstStil(id){const g=gewaehlt.has(id);return{renderer:flstRenderer,color:g?'#d9480f':'#ffe066',weight:g?3:1.2,fillColor:'#d9480f',fillOpacity:g?.45:(modus?.06:0),opacity:.95}}
+const flstKontrolle=L.control({position:'topright'});
+flstKontrolle.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar');d.style.cssText='background:#fff;padding:6px 10px;font:14px system-ui;max-width:220px';d.innerHTML='<label style="display:flex;gap:6px;align-items:center;margin:0;color:#1d2418;font-size:14px"><input type="checkbox" id="flst-an" checked style="width:20px;min-height:20px;margin:0"> Flurstücke zeigen</label><div id="flst-status" style="font-size:13px;color:#5b6652"></div>';L.DomEvent.disableClickPropagation(d);return d};
+flstKontrolle.addTo(karte);flstEbene.addTo(karte);
+karte.attributionControl.addAttribution('Flurstücke: LGL-BW ('+new Date().getFullYear()+'), dl-de/by-2-0');
+const flstStatus=t=>{const e=$('flst-status');if(e)e.textContent=t};
+$('flst-an').onchange=()=>{if($('flst-an').checked){flstEbene.addTo(karte);ladeFlurstuecke()}else{karte.removeLayer(flstEbene);flstStatus('')}};
+
+async function ladeFlurstuecke(){
+  if(!$('flst-an').checked)return;
+  if(karte.getZoom()<MINZOOM){flstStatus('Zum Anzeigen näher heranzoomen.');return}
+  const b=karte.getBounds().pad(.15),sw=SM.project(b.getSouthWest()),ne=SM.project(b.getNorthEast());
+  const url=WFS+'?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=nora:v_al_flurstueck&OUTPUTFORMAT=application/json&SRSNAME=EPSG:3857&COUNT=4000'+
+    '&BBOX='+[sw.x,sw.y,ne.x,ne.y].map(v=>v.toFixed(1)).join(',')+',EPSG:3857';
+  if(ladeCtl)ladeCtl.abort();ladeCtl=new AbortController();
+  flstStatus('Flurstücke werden geladen …');
+  try{
+    const r=await fetch(url,{signal:ladeCtl.signal});if(!r.ok)throw new Error(r.status);
+    const gj=await r.json();let neu=0;
+    for(const ft of gj.features||[]){
+      const id=ft.properties?.gml_id||ft.id;if(!id||flst.has(id)||!ft.geometry)continue;
+      const polys=ft.geometry.type==='Polygon'?[ft.geometry.coordinates]:ft.geometry.type==='MultiPolygon'?ft.geometry.coordinates:[];
+      const form=polys.map(poly=>poly.map(ring=>ring.map(c=>{const ll=SM.unproject(L.point(c[0],c[1]));return[ll.lat,ll.lng]})));
+      const info=Object.assign({},ft.properties,{id,form});
+      const layer=L.polygon(form,flstStil(id));
+      layer.on('click',ev=>{L.DomEvent.stop(ev);if(ortWahl){karte.fire('click',{latlng:ev.latlng});return}if(modus)umschalten(info);else zeigeFlst(info,ev.latlng)});
+      flst.set(id,{info,layer});flstEbene.addLayer(layer);neu++}
+    if(flst.size>12000){for(const [id,o] of flst){if(flst.size<8000)break;if(!gewaehlt.has(id)){flstEbene.removeLayer(o.layer);flst.delete(id)}}}
+    flstStatus((gj.features||[]).length?'':'Hier keine Flurstücke gefunden (nur Baden-Württemberg).');
+  }catch(err){if(err.name==='AbortError')return;flstStatus('Flurstücke konnten nicht geladen werden. Internet prüfen.')}
+}
+karte.on('moveend',ladeFlurstuecke);
+
+function zeigeFlst(i,ll){
+  const m=i.amtliche_flaeche?ha(i.amtliche_flaeche/1e4)+' ha':'';
+  L.popup().setLatLng(ll).setContent('<b>Flurstück '+esc(i.flurstueckstext||'')+'</b><br>Gemarkung '+esc(i.gemarkung_name||'')+'<br>'+esc(i.gemeinde_name||'')+'<br>'+esc(m)).openOn(karte)}
+function klickFlurstueck(ll){ // Klick auf ein vorhandenes Feld im Auswahlmodus: Flurstück darunter suchen
+  for(const {info} of flst.values()){if(info.form.some(poly=>imRing([ll.lat,ll.lng],poly[0])&&!poly.slice(1).some(h=>imRing([ll.lat,ll.lng],h)))){umschalten(info);return}}}
+function imRing(p,ring){let in_=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])in_=!in_}return in_}
+function umschalten(info){
+  if(gewaehlt.has(info.id))gewaehlt.delete(info.id);else gewaehlt.set(info.id,info);
+  const o=flst.get(info.id);if(o)o.layer.setStyle(flstStil(info.id));
+  auswahlText()}
+function auswahlText(){
+  const n=gewaehlt.size,s=[...gewaehlt.values()].reduce((t,i)=>t+(i.amtliche_flaeche||0),0)/1e4;
+  $('a-text').textContent=n?`${n} Flurstück${n>1?'e':''} gewählt, zusammen ${ha(s)} ha. Weitere anklicken oder übernehmen.`:'Flurstücke anklicken, die zum Feld gehören. Nochmal klicken hebt die Auswahl auf.';
+  $('a-neu').disabled=!n;
+  const f=daten.felder.find(x=>x.id===aktiv);
+  $('a-dazu').hidden=!(n&&f);if(f)$('a-dazu').textContent='Zu „'+(f.name||'ohne Name')+'“ hinzufügen';
+}
+function modusAn(){
+  karte.pm.disableDraw();zeigeHilfe('');modus=true;gewaehlt=new Map();$('auswahl').hidden=false;
+  if(!$('flst-an').checked){$('flst-an').checked=true;flstEbene.addTo(karte)}
+  if(karte.getZoom()<MINZOOM)melde('Bitte näher heranzoomen, bis gelbe Flurstücksgrenzen erscheinen.');
+  for(const [id,o] of flst)o.layer.setStyle(flstStil(id));auswahlText();ladeFlurstuecke()}
+function modusAus(){modus=false;const alt=gewaehlt;gewaehlt=new Map();for(const id of alt.keys()){const o=flst.get(id);if(o)o.layer.setStyle(flstStil(id))}for(const [id,o] of flst)o.layer.setStyle(flstStil(id));$('auswahl').hidden=true}
+function auswahlDaten(){const liste=[...gewaehlt.values()];
+  return{form:liste.flatMap(i=>i.form),ha:liste.reduce((t,i)=>t+(i.amtliche_flaeche||0),0)/1e4,namen:liste.map(flstName)}}
+$('flst').onclick=()=>{if(modus){modusAus();return}if(aktiv&&ebenen[aktiv])ebenen[aktiv].pm.disable();modusAn()};
+$('a-ab').onclick=modusAus;
+$('a-neu').onclick=()=>{const d=auswahlDaten();if($('a-verbinden').checked)d.form=verbinde(d.form);modusAus();
+  const f={id:neueId(),name:'',gruppe:daten.gruppen[0].id,kulturen:{},arbeiten:[],notizen:[],feldblock:'',amtlich:'',notiz:'',form:d.form,ha:d.ha,quelle:'kataster',flurstuecke:d.namen};
+  daten.felder.push(f);speichern();zeichneFeld(f);waehle(f.id);$('ftitel').textContent='Neues Feld';$('f-name').focus()};
+$('a-dazu').onclick=()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;const d=auswahlDaten();modusAus();
+  f.form=f.form.concat(d.form);if($('a-verbinden').checked)f.form=verbinde(f.form);f.flurstuecke=[...new Set([...(f.flurstuecke||[]),...d.namen])];
+  if(f.quelle==='kataster')f.ha+=d.ha;else{f.ha=formFlaeche(f.form)/1e4;f.quelle='karte'}
+  speichern();zeichneFeld(f);waehle(f.id);melde('Flurstücke hinzugefügt.')};
+
+// ---------- Anbaujahr & Fruchtfolge ----------
+const datumDE=iso=>{if(!iso)return'';const [y,m,d]=iso.slice(0,10).split('-');return d+'.'+m+'.'+y};
+const heuteISO=()=>heute();
+function jahrZeigen(){$('jahr').textContent=daten.jahr;document.querySelectorAll('.jtext').forEach(e=>e.textContent=daten.jahr)}
+function jahrWechsel(d){daten.jahr+=d;speichern();jahrZeigen();alleZeichnen();liste();if(aktiv){const f=daten.felder.find(x=>x.id===aktiv);if(f){ebenen[f.id].setStyle({weight:4});$('f-kultur').value=kv(f);zeigeFeldExtras(f)}}}
+$('j-zurueck').onclick=()=>jahrWechsel(-1);$('j-vor').onclick=()=>jahrWechsel(1);
+function ffListe(f){const J=daten.jahr;
+  $('f-ffliste').innerHTML=[J+1,J-1,J-2,J-3,J-4,J-5].map(j=>`<div class="ff"><span>${j}</span><input data-j="${j}" list="kulturen" value="${esc(kv(f,j))}" aria-label="Kultur ${j}"></div>`).join('')}
+$('f-ffliste').addEventListener('input',e=>{const j=e.target.dataset.j;const f=daten.felder.find(x=>x.id===aktiv);if(!j||!f)return;f.kulturen[j]=e.target.value.trim();speichern()});
+function zeigeFeldExtras(f){jahrZeigen();ffListe(f);arbeitenListe(f);notizenListe(f)}
+
+// ---------- Arbeiten ----------
+const EINHEITEN={Düngen:['dt','kg','t','m³','l'],Säen:['kg/ha','Körner/m²','dt/ha'],Pflanzen:['Stück','kg/ha'],Kalken:['dt/ha','kg/ha'],Ernte:['t'],_:['','kg/ha','dt/ha','l/ha','Stück']};
+function arbeitText(a){const teile=[a.mittel,a.menge?(String(a.menge).replace('.',',')+' '+(a.einheit||'')+(a.art==='Düngen'?'/ha':'')).trim():'',a.wer].filter(Boolean);return teile.join(' · ')}
+function arbeitenListe(f){const J=String(daten.jahr);
+  const l=(f.arbeiten||[]).filter(a=>(a.datum||'').startsWith(J)).sort((a,b)=>b.datum.localeCompare(a.datum));
+  $('f-arbeiten').innerHTML=l.length?l.map(a=>`<button class="eintrag" data-a="${esc(a.id)}"><span class="d">${esc(datumDE(a.datum).slice(0,6))}</span><span>${esc(a.art)}</span><small>${esc(arbeitText(a))}</small></button>`).join(''):'<p class="leer">Noch keine Arbeiten in '+J+'.</p>'}
+let arbeitId=null;
+function artUmstellen(){const art=$('a-art').value;
+  $('a-mittel-l').textContent=art==='Düngen'?'Dünger':art==='Säen'||art==='Pflanzen'?'Kultur / Sorte':art==='Ernte'?'Lager / Abnehmer':'Gerät / Maschine';
+  $('a-menge-l').textContent=art==='Düngen'?'Menge je ha':art==='Ernte'?'Erntemenge gesamt':'Menge';
+  const alt=$('a-einheit').value;$('a-einheit').innerHTML=(EINHEITEN[art]||EINHEITEN._).map(u=>`<option>${esc(u)}</option>`).join('');if([...$('a-einheit').options].some(o=>o.value===alt))$('a-einheit').value=alt;
+  $('a-feuchte-box').hidden=art!=='Ernte';$('a-einheit-box').hidden=art==='Ernte';$('a-flaeche-box').hidden=art!=='Düngen';
+  const vorschlag=new Set();daten.felder.forEach(f=>(f.arbeiten||[]).forEach(a=>{if(a.art===art&&a.mittel)vorschlag.add(a.mittel)}));
+  if(art==='Düngen')['KAS 27 %','Harnstoff','Rindergülle','Schweinegülle','Gärrest','Mist'].forEach(x=>vorschlag.add(x));
+  if(art==='Säen')Object.values(daten.felder.find(x=>x.id===aktiv)?.kulturen||{}).forEach(x=>x&&vorschlag.add(x));
+  $('a-mittel-liste').innerHTML=[...vorschlag].map(v=>`<option value="${esc(v)}">`).join('')}
+$('a-art').onchange=artUmstellen;
+function arbeitOeffnen(f,a){arbeitId=a?a.id:null;$('a-titel').textContent=a?'Arbeit ändern':'Arbeit eintragen';
+  const letzte=[...(f.arbeiten||[])].sort((x,y)=>(y.datum||'').localeCompare(x.datum||''))[0];
+  $('a-datum').value=a?.datum||heuteISO();$('a-art').value=a?.art||letzte?.art||'Düngen';artUmstellen();
+  $('a-mittel').value=a?.mittel||'';$('a-menge').value=a?.menge??'';if(a?.einheit)$('a-einheit').value=a.einheit;$('a-feuchte').value=a?.feuchte??'';
+  $('a-flaeche').value=a?.flaeche??(Math.round(feldHa(f)*100)/100);$('a-stunden').value=a?.stunden??'';$('a-wer').value=a?.wer||letzte?.wer||'';$('a-bem').value=a?.bem||'';
+  const wer=new Set();daten.felder.forEach(x=>(x.arbeiten||[]).forEach(y=>y.wer&&wer.add(y.wer)));$('a-wer-liste').innerHTML=[...wer].map(v=>`<option value="${esc(v)}">`).join('');
+  $('a-loeschen').hidden=!a;$('arbeit').showModal()}
+$('f-arbeit-neu').onclick=()=>{const f=daten.felder.find(x=>x.id===aktiv);if(f)arbeitOeffnen(f)};
+$('f-arbeiten').onclick=e=>{const b=e.target.closest('[data-a]');const f=daten.felder.find(x=>x.id===aktiv);if(b&&f)arbeitOeffnen(f,f.arbeiten.find(a=>a.id===b.dataset.a))};
+$('a-abbrechen').onclick=()=>$('arbeit').close();
+const zahl=v=>{v=String(v||'').trim().replace(',','.');return v===''||isNaN(+v)?'':+v};
+$('a-form').addEventListener('submit',e=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;
+  const a={id:arbeitId||neueId(),datum:$('a-datum').value||heuteISO(),art:$('a-art').value,mittel:$('a-mittel').value.trim(),menge:zahl($('a-menge').value),
+    einheit:$('a-art').value==='Ernte'?'t':$('a-einheit').value,feuchte:zahl($('a-feuchte').value),flaeche:zahl($('a-flaeche').value),stunden:zahl($('a-stunden').value),wer:$('a-wer').value.trim(),bem:$('a-bem').value.trim()};
+  const i=f.arbeiten.findIndex(x=>x.id===a.id);if(i>=0){a.exportiert=f.arbeiten[i].exportiert&&JSON.stringify({...f.arbeiten[i],exportiert:0})===JSON.stringify({...a,exportiert:0});f.arbeiten[i]=a}else f.arbeiten.push(a);
+  if(!a.datum.startsWith(String(daten.jahr)))melde('Gespeichert für '+a.datum.slice(0,4)+'. Anzeige über das Anbaujahr oben wechseln.');
+  speichern();arbeitenListe(f)});
+$('a-loeschen').onclick=async()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;$('arbeit').close();
+  if(!await frage('Diese Arbeit wirklich löschen?'))return;f.arbeiten=f.arbeiten.filter(a=>a.id!==arbeitId);speichern();arbeitenListe(f)};
+
+// ---------- Fotos (im Gerät in IndexedDB) ----------
+let idb=null;
+function db(){if(idb)return idb;idb=new Promise((ok,nein)=>{try{const r=indexedDB.open('feldkarte',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>ok(r.result);r.onerror=()=>nein(r.error)}catch(e){nein(e)}});return idb}
+async function fotoSpeichern(id,daten_){try{const d=await db();await new Promise((ok,nein)=>{const t=d.transaction('fotos','readwrite');t.objectStore('fotos').put(daten_,id);t.oncomplete=ok;t.onerror=()=>nein(t.error)})}catch(e){melde('Foto konnte nicht gespeichert werden.')}}
+async function fotoHolen(id){try{const d=await db();const v=await new Promise((ok,nein)=>{const r=d.transaction('fotos').objectStore('fotos').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>nein(r.error)});if(v)return v}catch(e){}
+  return abgleich.fotoLaden?await abgleich.fotoLaden(id):null}
+async function fotoLoeschen(id){try{const d=await db();d.transaction('fotos','readwrite').objectStore('fotos').delete(id)}catch(e){}}
+function verkleinern(datei,max=1400,q=.7){return new Promise((ok,nein)=>{const img=new Image(),u=URL.createObjectURL(datei);
+  img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=c.toDataURL('image/jpeg',q);if(d.length>900000)d=c.toDataURL('image/jpeg',.5);ok(d)};
+  img.onerror=()=>{URL.revokeObjectURL(u);nein(new Error('Bild'))};img.src=u})}
+
+// ---------- Notizen ----------
+const notizEbene=L.layerGroup().addTo(karte);
+ebenenKontrolle.addOverlay(notizEbene,'Notizen und Fotos');
+function feldMitte(f){return ebenen[f.id]?ebenen[f.id].getBounds().getCenter():null}
+function notizenZeichnen(){notizEbene.clearLayers();
+  for(const f of daten.felder)for(const n of f.notizen||[]){if(n.lat==null)continue;
+    const m=L.circleMarker([n.lat,n.lng],{radius:9,color:'#fff',weight:3,fillColor:n.foto?'#1c7ed6':'#ae3ec9',fillOpacity:1});
+    m.bindPopup(()=>{const d=document.createElement('div');d.innerHTML=`<b>${esc(f.name||'ohne Name')}</b> · ${esc(datumDE(n.datum))}<br>${esc(n.text||'')}`;
+      if(n.foto){const i=document.createElement('img');i.className='popfoto';i.alt='Foto';d.appendChild(i);fotoHolen(n.id).then(v=>{if(v)i.src=v;else i.replaceWith('Foto noch nicht geladen')});i.onclick=()=>{$('bild-gross-img').src=i.src;$('bild-gross').showModal()}}
+      const b=document.createElement('button');b.textContent='Feld öffnen';b.style.cssText='min-height:36px;margin-top:4px';b.onclick=()=>{karte.closePopup();waehle(f.id)};d.appendChild(b);return d});
+    m.addTo(notizEbene)}}
+async function notizenListe(f){const l=[...(f.notizen||[])].sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  $('f-notizen').innerHTML=l.length?l.map(n=>`<button class="eintrag" data-n="${esc(n.id)}">${n.foto?`<img data-foto="${esc(n.id)}" alt="">`:'<span class="d">'+esc(datumDE(n.datum).slice(0,6))+'</span>'}<span>${n.foto?esc(datumDE(n.datum))+' ':''}${esc(n.text||'Foto')}</span></button>`).join(''):'<p class="leer">Noch keine Notizen.</p>';
+  for(const i of $('f-notizen').querySelectorAll('img[data-foto]')){const v=await fotoHolen(i.dataset.foto);if(v)i.src=v}}
+let notizId=null,notizFoto=null,notizOrt=null,ortWahl=false;
+function ortText(){$('n-ort').textContent=notizOrt?'Ort: '+(notizOrt.quelle==='gps'?'dein aktueller Standort':notizOrt.quelle==='karte'?'auf der Karte gewählt':'Mitte des Feldes'):'Ort: wird ermittelt …'}
+function notizOeffnen(f,n){notizId=n?n.id:null;notizFoto=null;$('n-titel').textContent=n?'Notiz ändern':'Notiz oder Foto';$('n-text').value=n?.text||'';$('n-loeschen').hidden=!n;
+  $('n-vorschau').hidden=true;$('n-vorschau').removeAttribute('src');
+  if(n){notizOrt=n.lat!=null?{lat:n.lat,lng:n.lng,quelle:n.ortQuelle||'karte'}:null;ortText();if(n.foto)fotoHolen(n.id).then(v=>{if(v){$('n-vorschau').src=v;$('n-vorschau').hidden=false}})}
+  else{const m=feldMitte(f);notizOrt=m?{lat:m.lat,lng:m.lng,quelle:'mitte'}:null;ortText();
+    if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);
+      // GPS nur nehmen, wenn man am oder nahe beim Feld steht
+      if(ebenen[f.id]&&ebenen[f.id].getBounds().pad(.5).contains(ll)){notizOrt={lat:ll.lat,lng:ll.lng,quelle:'gps'};ortText()}},()=>{},{enableHighAccuracy:true,timeout:10000})}
+  $('notiz').showModal()}
+$('f-notiz-neu').onclick=()=>{const f=daten.felder.find(x=>x.id===aktiv);if(f)notizOeffnen(f)};
+$('f-notizen').onclick=e=>{const b=e.target.closest('[data-n]');const f=daten.felder.find(x=>x.id===aktiv);if(b&&f)notizOeffnen(f,f.notizen.find(n=>n.id===b.dataset.n))};
+$('n-foto').onchange=async e=>{const d=e.target.files[0];e.target.value='';if(!d)return;try{notizFoto=await verkleinern(d);$('n-vorschau').src=notizFoto;$('n-vorschau').hidden=false}catch(err){melde('Das Bild konnte nicht gelesen werden.')}};
+$('n-abbrechen').onclick=()=>$('notiz').close();
+$('n-ortwahl').onclick=()=>{ortWahl=true;$('notiz').close();zeigeHilfe('Tippe auf die Stelle in der Karte, zu der die Notiz gehört.')};
+karte.on('click',e=>{if(!ortWahl)return;ortWahl=false;zeigeHilfe('');notizOrt={lat:e.latlng.lat,lng:e.latlng.lng,quelle:'karte'};ortText();$('notiz').showModal()});
+$('n-form').addEventListener('submit',async e=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;
+  const alt=f.notizen.find(n=>n.id===notizId);
+  if(!alt&&!notizFoto&&!$('n-text').value.trim()){melde('Bitte Text oder Foto hinzufügen.');return}
+  const n={id:notizId||neueId(),datum:alt?.datum||new Date().toISOString(),text:$('n-text').value.trim(),foto:!!(notizFoto||alt?.foto),lat:notizOrt?.lat??null,lng:notizOrt?.lng??null,ortQuelle:notizOrt?.quelle||null};
+  if(notizFoto){await fotoSpeichern(n.id,notizFoto);abgleich.fotoHoch&&abgleich.fotoHoch(n.id,notizFoto)}
+  if(alt)Object.assign(alt,n);else f.notizen.push(n);
+  speichern();notizenListe(f);notizenZeichnen()});
+$('n-loeschen').onclick=async()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;$('notiz').close();
+  if(!await frage('Diese Notiz wirklich löschen?'))return;f.notizen=f.notizen.filter(n=>n.id!==notizId);fotoLoeschen(notizId);abgleich.fotoWeg&&abgleich.fotoWeg(notizId);speichern();notizenListe(f);notizenZeichnen()};
+$('bild-zu').onclick=()=>$('bild-gross').close();
+
+// ---------- In die Ackerschlagkartei (.xlsx) übernehmen ----------
+function skript(src){return new Promise((ok,nein)=>{if([...document.scripts].some(s=>s.src===src))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=nein;document.head.appendChild(s)})}
+$('kartei').onclick=()=>$('kartei-datei').click();
+$('kartei-datei').onchange=async e=>{const datei=e.target.files[0];e.target.value='';if(!datei)return;
+  try{melde('Ackerschlagkartei wird bearbeitet …');await skript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    const erg=await karteiFuellen(await JSZip.loadAsync(await datei.arrayBuffer()));
+    laden(datei.name.replace(/\.xlsx$/i,'')+' aktualisiert.xlsx',erg.blob,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    speichern();melde(`Fertig: ${erg.schlaege} Schläge, ${erg.arbeiten} Arbeiten eingetragen. Die neue Datei wurde gespeichert.`)}
+  catch(err){console.error(err);melde('Das hat nicht geklappt: '+(err.message||'Datei unlesbar')+'. Ist es die Ackerschlagkartei?')}};
+async function karteiFuellen(zip){
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const P=new DOMParser(),S=new XMLSerializer();
+  const wbx=P.parseFromString(await zip.file('xl/workbook.xml').async('string'),'application/xml');
+  const rels=P.parseFromString(await zip.file('xl/_rels/workbook.xml.rels').async('string'),'application/xml');
+  const ziel={};for(const r of rels.getElementsByTagName('Relationship'))ziel[r.getAttribute('Id')]=r.getAttribute('Target');
+  const blaetter={};for(const sh of wbx.getElementsByTagNameNS(NS,'sheet')){let t=ziel[sh.getAttributeNS(RNS,'id')||sh.getAttribute('r:id')];t=t.startsWith('/')?t.slice(1):'xl/'+t;blaetter[sh.getAttribute('name')]={pfad:t}}
+  for(const n of ['Schläge','Düngung','Arbeiten','Ernte','Dünger'])if(!blaetter[n])throw new Error('Blatt „'+n+'“ fehlt');
+  const sst=zip.file('xl/sharedStrings.xml')?[...P.parseFromString(await zip.file('xl/sharedStrings.xml').async('string'),'application/xml').getElementsByTagNameNS(NS,'si')].map(si=>si.textContent):[];
+  for(const b of Object.values(blaetter))b.doc=P.parseFromString(await zip.file(b.pfad).async('string'),'application/xml');
+  const spalte=ref=>ref.replace(/\d+/g,''),spNr=c=>[...c].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+  function zeile(doc,r){const sd=doc.getElementsByTagNameNS(NS,'sheetData')[0];let vor=null;
+    for(const row of sd.getElementsByTagNameNS(NS,'row')){const n=+row.getAttribute('r');if(n===r)return row;if(n>r){vor=row;break}}
+    const row=doc.createElementNS(NS,'row');row.setAttribute('r',r);sd.insertBefore(row,vor);return row}
+  function zelle(doc,ref,anlegen){const r=+ref.replace(/\D/g,''),row=zeile(doc,r);let vor=null;
+    for(const c of row.getElementsByTagNameNS(NS,'c')){const cr=c.getAttribute('r');if(cr===ref)return c;if(spNr(spalte(cr))>spNr(spalte(ref))){vor=c;break}}
+    if(!anlegen)return null;const c=doc.createElementNS(NS,'c');c.setAttribute('r',ref);
+    const nachbar=row.getElementsByTagNameNS(NS,'c')[0];if(nachbar&&nachbar.getAttribute('s'))c.setAttribute('s',nachbar.getAttribute('s'));row.insertBefore(c,vor);return c}
+  function lesen(doc,ref){const c=zelle(doc,ref,false);if(!c)return'';const t=c.getAttribute('t'),v=c.getElementsByTagNameNS(NS,'v')[0],is=c.getElementsByTagNameNS(NS,'is')[0];
+    if(t==='inlineStr')return is?is.textContent:'';if(t==='s')return v?sst[+v.textContent]||'':'';return v?v.textContent:''}
+  function schreiben(doc,ref,wert){if(wert===''||wert==null)return;const c=zelle(doc,ref,true);while(c.firstChild)c.removeChild(c.firstChild);
+    if(typeof wert==='number'){c.setAttribute('t','n');const v=doc.createElementNS(NS,'v');v.textContent=String(wert);c.appendChild(v)}
+    else{c.setAttribute('t','inlineStr');const is=doc.createElementNS(NS,'is'),t=doc.createElementNS(NS,'t');t.setAttribute('xml:space','preserve');t.textContent=String(wert);is.appendChild(t);c.appendChild(is)}}
+  const serie=iso=>{const [y,m,d]=iso.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5)};
+  const frei=(doc,von,bis,spalten)=>{for(let r=von;r<=bis;r++)if(spalten.every(sp=>lesen(doc,sp+r)===''))return r;throw new Error('Kein Platz mehr in der Tabelle')};
+  // Schläge
+  const sd=blaetter['Schläge'].doc;let schlaege=0;const namen=new Map();
+  for(let r=2;r<=101;r++){const n=lesen(sd,'B'+r).trim();if(n)namen.set(n.toLowerCase(),r)}
+  for(const f of [...daten.felder].sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'))){if(!f.name)continue;
+    let r=namen.get(f.name.trim().toLowerCase());
+    if(!r){r=frei(sd,2,101,['B']);const nrs=[...Array(100)].map((_,i)=>+lesen(sd,'A'+(i+2))||0);schreiben(sd,'A'+r,Math.max(0,...nrs)+1);schreiben(sd,'B'+r,f.name.trim());namen.set(f.name.trim().toLowerCase(),r)}
+    schreiben(sd,'C'+r,f.feldblock||'');schreiben(sd,'D'+r,Math.round(feldHa(f)*100)/100);schreiben(sd,'E'+r,kv(f));schreiben(sd,'G'+r,kv(f,daten.jahr-1));schlaege++}
+  // Dünger, die in der Kartei noch fehlen
+  const dd=blaetter['Dünger'].doc,duenger=new Set();for(let r=2;r<=51;r++){const n=lesen(dd,'A'+r).trim();if(n)duenger.add(n.toLowerCase())}
+  // Arbeiten
+  let arbeiten=0;const J=String(daten.jahr);
+  for(const f of daten.felder){if(!f.name)continue;for(const a of f.arbeiten||[]){if(a.exportiert||!(a.datum||'').startsWith(J))continue;
+    const name=f.name.trim();
+    if(a.art==='Düngen'){const d=blaetter['Düngung'].doc,r=frei(d,2,301,['A','B']);
+      schreiben(d,'A'+r,serie(a.datum));schreiben(d,'B'+r,name);schreiben(d,'D'+r,a.flaeche);schreiben(d,'E'+r,a.mittel);schreiben(d,'F'+r,a.menge);schreiben(d,'N'+r,a.wer);
+      if(a.mittel&&!duenger.has(a.mittel.toLowerCase())){const rr=frei(dd,2,51,['A']);schreiben(dd,'A'+rr,a.mittel);schreiben(dd,'B'+rr,a.einheit);schreiben(dd,'F'+rr,'Aus der Feldkarte: Nährstoffwerte bitte ergänzen');duenger.add(a.mittel.toLowerCase())}}
+    else if(a.art==='Ernte'){const d=blaetter['Ernte'].doc,r=frei(d,2,301,['A','B']);
+      schreiben(d,'A'+r,serie(a.datum));schreiben(d,'B'+r,name);schreiben(d,'D'+r,a.menge);schreiben(d,'E'+r,a.feuchte);schreiben(d,'H'+r,a.mittel);schreiben(d,'I'+r,[a.bem,a.wer&&('Wer: '+a.wer)].filter(Boolean).join(', '))}
+    else{const d=blaetter['Arbeiten'].doc,r=frei(d,2,301,['A','B']);const saat=a.art==='Säen'||a.art==='Pflanzen';
+      schreiben(d,'A'+r,serie(a.datum));schreiben(d,'B'+r,name);schreiben(d,'C'+r,a.art);schreiben(d,'D'+r,saat?(a.mittel||kv(f)):kv(f));schreiben(d,'E'+r,a.menge);schreiben(d,'F'+r,a.einheit);
+      schreiben(d,'G'+r,saat?'':a.mittel);schreiben(d,'H'+r,a.wer);schreiben(d,'I'+r,a.stunden);schreiben(d,'J'+r,a.bem)}
+    a.exportiert=true;arbeiten++}}
+  // Excel soll beim Öffnen neu rechnen
+  let calc=wbx.getElementsByTagNameNS(NS,'calcPr')[0];if(!calc){calc=wbx.createElementNS(NS,'calcPr');wbx.documentElement.appendChild(calc)}calc.setAttribute('fullCalcOnLoad','1');
+  zip.file('xl/workbook.xml',S.serializeToString(wbx));
+  for(const b of Object.values(blaetter))zip.file(b.pfad,S.serializeToString(b.doc));
+  zip.remove('xl/calcChain.xml');
+  return{blob:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),schlaege,arbeiten}}
+
+// ---------- Abgleich zwischen Geräten (Firebase) ----------
+const abgleich={};
+{const CFG=window.FIREBASE_CONFIG,V='10.14.1';
+ const status=t=>$('abgleich-status').textContent=t;
+ if(!CFG){status('Noch nicht eingerichtet. Bis dahin Daten per „Sicherung teilen“ übertragen.')}
+ else{(async()=>{try{
+   await skript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+   await Promise.all([skript(`https://www.gstatic.com/firebasejs/${V}/firebase-auth-compat.js`),skript(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-compat.js`)]);
+   firebase.initializeApp(CFG);const auth=firebase.auth(),fs=firebase.firestore();
+   try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+   let nutzer=null,abmelden=[],stand={};
+   const ohne=f=>{const {t,...rest}=f;return JSON.stringify(rest)};
+   const SK='feldkarte-abgleich';
+   const ladeStand=()=>{try{stand=JSON.parse(localStorage.getItem(SK+':'+nutzer.uid))||{}}catch(e){stand={}}};
+   const sichereStand=()=>{try{localStorage.setItem(SK+':'+nutzer.uid,JSON.stringify(stand))}catch(e){}};
+   const ref=()=>fs.collection('nutzer').doc(nutzer.uid);
+   let timer=null;
+   abgleich.geaendert=()=>{if(!nutzer)return;clearTimeout(timer);timer=setTimeout(hoch,1200)};
+   async function hoch(){if(!nutzer)return;const b=fs.batch();let n=0;const jetzt=Date.now();
+     for(const f of daten.felder){const h=ohne(f);if(stand['f:'+f.id]!==h){f.t=jetzt;b.set(ref().collection('felder').doc(f.id),{json:JSON.stringify(f),t:jetzt,geloescht:false});stand['f:'+f.id]=h;n++}}
+     const ids=new Set(daten.felder.map(f=>f.id));
+     for(const k of Object.keys(stand))if(k.startsWith('f:')&&!ids.has(k.slice(2))){b.set(ref().collection('felder').doc(k.slice(2)),{json:'',t:jetzt,geloescht:true});delete stand[k];n++}
+     const ein=JSON.stringify({gruppen:daten.gruppen,farbeNach:daten.farbeNach});
+     if(stand.ein!==ein){b.set(ref().collection('meta').doc('einstellungen'),{json:ein,t:jetzt});stand.ein=ein;n++}
+     if(n){sichereStand();try{await b.commit()}catch(e){status('Abgleich fehlgeschlagen: '+e.message)}}}
+   abgleich.fotoHoch=(id,d)=>{if(nutzer)ref().collection('fotos').doc(id).set({data:d,t:Date.now()}).catch(()=>{})};
+   abgleich.fotoWeg=id=>{if(nutzer)ref().collection('fotos').doc(id).delete().catch(()=>{})};
+   abgleich.fotoLaden=async id=>{if(!nutzer)return null;try{const d=await ref().collection('fotos').doc(id).get();if(d.exists){await fotoSpeichern(id,d.data().data);return d.data().data}}catch(e){}return null};
+   function neuZeichnen(){alleZeichnen();liste();notizenZeichnen();if(aktiv){const f=daten.felder.find(x=>x.id===aktiv);if(f){ebenen[f.id].setStyle({weight:4});zeigeFeldExtras(f)}else waehle(null)}}
+   async function fotosNachholen(){for(const f of daten.felder)for(const n of f.notizen||[])if(n.foto){const d=await db().catch(()=>null);
+       const da=d&&await new Promise(ok=>{const r=d.transaction('fotos').objectStore('fotos').getKey(n.id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
+       if(da)abgleich.fotoHoch(n.id,await fotoHolen(n.id))}}
+   auth.onAuthStateChanged(u=>{abmelden.forEach(x=>x());abmelden=[];nutzer=u;
+     $('abgleich-an').hidden=!!u;$('abgleich-aus').hidden=!u;
+     if(!u){status('Nicht angemeldet. Mit Google anmelden, damit Handy und PC denselben Stand haben.');return}
+     status('Angemeldet als '+(u.displayName||u.email)+'. Abgleich läuft.');ladeStand();
+     let erstes=true;
+     abmelden.push(ref().collection('felder').onSnapshot(snap=>{let geaendert=false;
+       for(const ch of snap.docChanges()){if(ch.doc.metadata.hasPendingWrites)continue;const d=ch.doc.data(),id=ch.doc.id,i=daten.felder.findIndex(f=>f.id===id);
+         if(d.geloescht){if(i>=0&&(daten.felder[i].t||0)<=d.t){daten.felder.splice(i,1);geaendert=true}delete stand['f:'+id];continue}
+         const r=JSON.parse(d.json);r.t=d.t;
+         if(i<0||(daten.felder[i].t||0)<d.t){if(i<0)daten.felder.push(r);else daten.felder[i]=r;stand['f:'+id]=ohne(r);geaendert=true}}
+       sichereStand();
+       if(geaendert){try{localStorage.setItem(SCHLUESSEL,JSON.stringify(daten))}catch(e){}neuZeichnen()}
+       if(erstes){erstes=false;hoch();fotosNachholen()}
+       status('Angemeldet als '+(u.displayName||u.email)+'. Abgleich aktiv'+(snap.metadata.fromCache?' (offline, wird nachgeholt)':'')+'.')},e=>status('Abgleich gestört: '+e.message)));
+     abmelden.push(ref().collection('meta').doc('einstellungen').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites)return;const e=JSON.parse(d.data().json);
+       const h=d.data().json;if(h!==stand.ein){daten.gruppen=e.gruppen;daten.farbeNach=e.farbeNach;stand.ein=h;sichereStand();try{localStorage.setItem(SCHLUESSEL,JSON.stringify(daten))}catch(x){}neuZeichnen()}}))});
+   $('abgleich-an').onclick=async()=>{const p=new firebase.auth.GoogleAuthProvider();try{await auth.signInWithPopup(p)}catch(e){if(/popup/i.test(e.code||''))await auth.signInWithRedirect(p);else melde('Anmeldung fehlgeschlagen: '+(e.message||e.code))}};
+   $('abgleich-aus').onclick=async()=>{if(await frage('Abmelden? Die Daten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.'))auth.signOut()};
+ }catch(e){status('Abgleich konnte nicht starten (Internet?).')}})()}}
+const speichernAlt=speichern;
+speichern=function(){speichernAlt();abgleich.geaendert&&abgleich.geaendert()};
+jahrZeigen();notizenZeichnen();
+
+// ---------- Kartengröße am Handy ----------
+const handy=()=>matchMedia('(max-width:800px)').matches;
+function kartenHoehe(px){const min=120,max=window.innerHeight-200;px=Math.max(min,Math.min(max,px));
+  document.querySelector('main').style.setProperty('--kh',px+'px');karte.invalidateSize();try{localStorage.setItem('feldkarte-kh',String(px/window.innerHeight))}catch(e){}}
+{let start=null;const t=$('trenner');
+ t.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={y:e.clientY,h:$('karte').offsetHeight};t.setPointerCapture(e.pointerId)});
+ t.addEventListener('pointermove',e=>{if(start)kartenHoehe(start.h+e.clientY-start.y)});
+ t.addEventListener('pointerup',()=>{start=null});
+ t.querySelectorAll('button').forEach(b=>b.onclick=()=>kartenHoehe(window.innerHeight*b.dataset.h/100));
+ try{const q=parseFloat(localStorage.getItem('feldkarte-kh'));if(q>0&&handy())kartenHoehe(window.innerHeight*q)}catch(e){}}
+// Beim Öffnen eines Feldes am Handy Platz für die Angaben schaffen
+const waehleAlt=waehle;
+waehle=function(id){waehleAlt(id);if(id&&handy()&&$('karte').offsetHeight>window.innerHeight*.45){kartenHoehe(window.innerHeight*.38);setTimeout(()=>{const e=ebenen[id];if(e)karte.fitBounds(e.getBounds(),{maxZoom:karte.getZoom(),padding:[20,20]})},250)}if(id&&handy())document.querySelector('aside').scrollTop=0};
+alleZeichnen();liste();ladeFlurstuecke();
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(daten.felder.length&&!daten.ansicht)karte.fitBounds(L.featureGroup(Object.values(ebenen)).getBounds());
+}
+</script>
+</body>
+</html>
