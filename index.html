@@ -83,6 +83,10 @@ dialog h2{margin-top:0}
   #trenner button{min-height:26px;padding:0 10px;font-size:13px;border-radius:13px}
   header{padding:6px 8px;gap:6px}header h1{font-size:18px;flex:1 1 100%}header .such{flex:1 1 100%;max-width:none}#drucken{display:none}
   header button{flex:1 1 40%;padding:6px 8px;font-size:15px}header .such button{flex:none}.leaflet-control-attribution{font-size:9px;max-width:70vw}#auswahl{bottom:8px;padding:8px}}
+.flst-kn{background:#fff;padding:3px 8px;font:13px system-ui;color:#1d2418;max-width:150px}
+.flst-kn label{display:flex;gap:5px;align-items:center;margin:0;font-size:13px;color:#1d2418;cursor:pointer}
+.flst-kn input{width:16px;height:16px;min-height:16px;margin:0;padding:0}
+#flst-status{font-size:11px;color:#5b6652;line-height:1.2}
 .ort-knopf{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
 @media print{header,aside .reihe,#formular,#auswahl,.leaflet-control-container,.hilfe{display:none!important}main{grid-template-columns:1fr 300px}body{overflow:visible}}
 </style>
@@ -509,20 +513,20 @@ const SM=L.Projection.SphericalMercator;
 const flstName=i=>(i.gemarkung_name?i.gemarkung_name+' ':'')+(i.flurstueckstext||((i.zaehler??'')+(i.nenner?'/'+i.nenner:'')));
 function flstStil(id){const g=gewaehlt.has(id);return{renderer:flstRenderer,color:g?'#d9480f':'#ffe066',weight:g?3:1.2,fillColor:'#d9480f',fillOpacity:g?.45:(modus?.06:0),opacity:.95}}
 const flstKontrolle=L.control({position:'topright'});
-flstKontrolle.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar');d.style.cssText='background:#fff;padding:6px 10px;font:14px system-ui;max-width:220px';d.innerHTML='<label style="display:flex;gap:6px;align-items:center;margin:0;color:#1d2418;font-size:14px"><input type="checkbox" id="flst-an" checked style="width:20px;min-height:20px;margin:0"> Flurstücke zeigen</label><div id="flst-status" style="font-size:13px;color:#5b6652"></div>';L.DomEvent.disableClickPropagation(d);return d};
+flstKontrolle.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar flst-kn');d.innerHTML='<label><input type="checkbox" id="flst-an" checked> Flurstücke</label><div id="flst-status"></div>';L.DomEvent.disableClickPropagation(d);return d};
 flstKontrolle.addTo(karte);flstEbene.addTo(karte);
 karte.attributionControl.addAttribution('Flurstücke: LGL-BW ('+new Date().getFullYear()+'), dl-de/by-2-0');
-const flstStatus=t=>{const e=$('flst-status');if(e)e.textContent=t};
+const flstStatus=t=>{const e=$('flst-status');if(e){e.textContent=t;e.hidden=!t}};
 $('flst-an').onchange=()=>{if($('flst-an').checked){flstEbene.addTo(karte);ladeFlurstuecke()}else{karte.removeLayer(flstEbene);flstStatus('')}};
 
 async function ladeFlurstuecke(){
   if(!$('flst-an').checked)return;
-  if(karte.getZoom()<MINZOOM){flstStatus('Zum Anzeigen näher heranzoomen.');return}
+  if(karte.getZoom()<MINZOOM){flstStatus('Näher zoomen');return}
   const b=karte.getBounds().pad(.15),sw=SM.project(b.getSouthWest()),ne=SM.project(b.getNorthEast());
   const url=WFS+'?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=nora:v_al_flurstueck&OUTPUTFORMAT=application/json&SRSNAME=EPSG:3857&COUNT=4000'+
     '&BBOX='+[sw.x,sw.y,ne.x,ne.y].map(v=>v.toFixed(1)).join(',')+',EPSG:3857';
   if(ladeCtl)ladeCtl.abort();ladeCtl=new AbortController();
-  flstStatus('Flurstücke werden geladen …');
+  flstStatus('Lädt …');
   try{
     const r=await fetch(url,{signal:ladeCtl.signal});if(!r.ok)throw new Error(r.status);
     const gj=await r.json();let neu=0;
@@ -535,8 +539,8 @@ async function ladeFlurstuecke(){
       layer.on('click',ev=>{L.DomEvent.stop(ev);if(ortWahl){karte.fire('click',{latlng:ev.latlng});return}if(modus)umschalten(info);else zeigeFlst(info,ev.latlng)});
       flst.set(id,{info,layer});flstEbene.addLayer(layer);neu++}
     if(flst.size>12000){for(const [id,o] of flst){if(flst.size<8000)break;if(!gewaehlt.has(id)){flstEbene.removeLayer(o.layer);flst.delete(id)}}}
-    flstStatus((gj.features||[]).length?'':'Hier keine Flurstücke gefunden (nur Baden-Württemberg).');
-  }catch(err){if(err.name==='AbortError')return;flstStatus('Flurstücke konnten nicht geladen werden. Internet prüfen.')}
+    flstStatus((gj.features||[]).length?'':'Keine hier (nur BW)');
+  }catch(err){if(err.name==='AbortError')return;flstStatus('Laden fehlgeschlagen')}
 }
 karte.on('moveend',ladeFlurstuecke);
 
