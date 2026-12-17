@@ -1,5 +1,5 @@
 // Speichert die App selbst für schnelles Starten. Karten und Flurstücke kommen immer frisch aus dem Netz.
-const CACHE='feldkarte-v5';
+const CACHE='feldkarte-v6';
 const DATEIEN=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png',
  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
  'https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.css','https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.min.js',
