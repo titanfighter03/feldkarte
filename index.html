@@ -77,6 +77,25 @@ dialog h2{margin-top:0}
 #bild-gross img{max-width:100%;max-height:80vh;display:block;margin:auto}
 .popfoto{width:200px;max-width:60vw;border-radius:6px;display:block;margin:6px 0;cursor:zoom-in}
 #abgleich-status{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{min-height:38px;padding:6px 10px;font-size:14px;border-radius:19px;background:#fff}
+.chip.s1{background:#fff3bf;border-color:#f0a500}.chip.s2{background:#ffd8a8;border-color:var(--akzent);font-weight:700}
+.chip em{font-style:normal;font-size:12px;margin-left:6px;color:#7a4a00}
+.bgruppe{margin-top:12px}
+.ampel{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:#adb5bd}
+.ampel.rot{background:#e03131}.ampel.gelb{background:#f0a500}.ampel.gruen{background:#2f9e44}
+.ampelzeile{font-size:18px;margin:6px 0}
+.empf{border-left:5px solid #adb5bd;background:#f6f8f4;border-radius:8px;padding:8px 10px;margin-top:8px}
+.empf p{margin:4px 0 0;font-size:15px}.empf.rot{border-color:#e03131;background:#fff0f0}.empf.gelb{border-color:#f0a500;background:#fff9e6}.empf.gruen{border-color:#2f9e44;background:#eef8ef}
+button.klein{min-height:34px;padding:4px 10px;font-size:14px;margin-top:6px}
+#bestand{max-width:680px}
+.fotoreihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fotoreihe .knopf{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:6px;min-height:90px;color:var(--ink)}
+.fotoreihe img{width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:4px}
+#b-maske{max-width:100%;border-radius:8px;margin-top:6px;display:block}#b-maske[hidden]{display:none}
+#b-ki-text{background:#eef3fb;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:15px}#b-ki-text:empty{display:none}
+#zaehlen{max-width:960px}#z-bild{width:100%;display:block;touch-action:manipulation;cursor:crosshair;border-radius:8px}
+details.ki{margin-top:8px}.schritte{background:#fff9e6;border:2px solid #f0a500;border-radius:10px;padding:8px 12px;margin-top:8px}.schritte p{margin:0}details.ki summary{cursor:pointer;color:#4a5640;font-size:14px}
 @media(max-width:800px){body{height:100vh;height:100dvh}main{grid-template-columns:1fr;grid-template-rows:var(--kh,50dvh) 30px minmax(0,1fr)}aside{border-left:0}
   #trenner{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--grün2);border-block:1px solid var(--rand);touch-action:none;cursor:ns-resize;user-select:none}
   #trenner .griff{width:48px;height:5px;border-radius:3px;background:#8a9a7c}
@@ -122,6 +141,9 @@ dialog h2{margin-top:0}
       <h3>Notizen und Fotos</h3>
       <div id="f-notizen"></div>
       <div class="reihe"><button id="f-notiz-neu">+ Notiz oder Foto</button></div>
+      <h3>Bestand prüfen</h3>
+      <div id="f-bestand"></div>
+      <div class="reihe"><button id="f-bestand-neu">+ Bestandsanalyse mit Foto</button></div>
       <div class="reihe">
         <button class="haupt" id="f-fertig">Fertig</button>
         <button id="f-verbinden" hidden>Zu einem Schlag verbinden</button>
@@ -196,6 +218,57 @@ dialog h2{margin-top:0}
   <div class="reihe"><button type="button" id="n-ortwahl">Ort auf der Karte antippen</button></div>
   <div class="reihe"><button class="haupt" id="n-speichern" value="ok">Speichern</button><button type="button" id="n-loeschen">Löschen</button><button type="button" id="n-abbrechen">Abbrechen</button></div>
 </form></dialog>
+<dialog id="bestand"><form method="dialog" id="b-form">
+  <h2 id="b-titel">Bestandsanalyse</h2>
+  <div class="zwei"><div><label for="b-datum">Datum</label><input type="date" id="b-datum"></div><div><label for="b-kultur">Kultur</label><input id="b-kultur" list="kulturen" placeholder="z. B. Winterweizen"></div></div>
+  <h3>1. Fotos</h3>
+  <p class="hinweis">Bestandsfoto möglichst senkrecht von oben aus ca. 1 m Höhe, ohne grelle Sonne. Zum Zählen einen Zählrahmen (z. B. 50 × 50 cm) mit aufs Bild nehmen.</p>
+  <div class="fotoreihe">
+    <label class="knopf">Bestand von oben<input type="file" id="b-datei0" accept="image/*" hidden><img id="b-foto0" alt="" hidden></label>
+    <label class="knopf">Blätter nah (Krankheiten)<input type="file" id="b-datei1" accept="image/*" hidden><img id="b-foto1" alt="" hidden></label>
+    <label class="knopf">Wurzeln (Spatenprobe)<input type="file" id="b-datei2" accept="image/*" hidden><img id="b-foto2" alt="" hidden></label>
+  </div>
+  <p class="hinweis" id="b-lokal"></p><img id="b-maske" alt="Erkannte Pflanzen" hidden>
+  <div class="reihe"><button type="button" class="haupt" id="b-chat">Kostenlos von Claude auswerten lassen</button><button type="button" id="b-ki" hidden>Automatisch auswerten (Schlüssel)</button></div>
+  <div id="b-chat-schritte" class="schritte" hidden><p id="b-chat-hilfe"></p>
+    <div class="reihe"><button type="button" class="haupt" id="b-einfuegen">Antwort einfügen</button></div>
+    <textarea id="b-antwort" rows="4" placeholder="Antwort von Claude hier einfügen" hidden></textarea>
+    <div class="reihe"><button type="button" id="b-antwort-ok" hidden>Übernehmen</button></div></div>
+  <p class="hinweis" id="b-ki-status"></p>
+  <div id="b-ki-text"></div>
+  <p class="hinweis">Claude (dein normaler Claude-Chat, App oder claude.ai) erkennt BBCH-Stadium, Krankheiten, Schädlinge und Unkräuter und trägt Vorschläge ein. Dafür gehen nur diese Fotos und die Kultur an Claude, keine Feldnamen und kein Ort.</p>
+  <details class="ki" id="b-ki-einrichten"><summary>Ganz automatisch mit eigenem Schlüssel (kostet wenige Cent)</summary>
+    <p class="hinweis">Mit einem eigenen Schlüssel von <b>console.anthropic.com</b> (Konto mit Guthaben, getrennt vom Claude-Abo) wertet die App ohne Kopieren aus. Der Schlüssel bleibt nur auf diesem Gerät und wird nicht abgeglichen.</p>
+    <label for="b-ki-key">Schlüssel (beginnt mit sk-ant-)</label><input id="b-ki-key" type="password" autocomplete="off">
+    <div class="reihe"><button type="button" id="b-ki-speichern">Schlüssel speichern</button><button type="button" id="b-ki-weg" hidden>Schlüssel entfernen</button></div>
+  </details>
+  <h3>2. Bestandsdichte</h3>
+  <div class="zwei"><div><label for="b-zaehlart">Gezählt wurden</label><select id="b-zaehlart"><option value="pfl">Pflanzen</option><option value="tri">Triebe</option><option value="aehren">Ähren</option></select></div>
+  <div><label for="b-dichte">Anzahl je m²</label><input id="b-dichte" inputmode="numeric"></div></div>
+  <div class="reihe"><button type="button" id="b-zaehlen">Auf dem Foto zählen</button></div>
+  <p class="hinweis" id="b-soll"></p>
+  <h3>3. Entwicklungsstadium (BBCH)</h3>
+  <select id="b-bbch" aria-label="BBCH-Stadium"></select><p class="hinweis" id="b-bbch-text"></p>
+  <h3>4. Was siehst du?</h3>
+  <p class="hinweis">Bei Schäden, Krankheiten und Unkraut: einmal tippen = vereinzelt, zweimal = stark, dreimal = weg.</p>
+  <div id="b-beob"></div>
+  <label for="b-notiz">Bemerkung</label><textarea id="b-notiz" rows="2"></textarea>
+  <h3>Auswertung und empfohlene Schritte</h3>
+  <label for="b-duenger">Welcher Dünger ist auf dem Hof verfügbar?</label>
+  <select id="b-duenger"><option value="guelle">Rindergülle / Jauche</option><option value="mist">nur Rindermist</option><option value="kompost">Mistkompost</option><option value="keiner">keiner</option></select>
+  <div id="b-auswertung"></div>
+  <p class="hinweis">Richtwerte und Hinweise für den Bio-Anbau, ohne Spritzmittel und mineralischen Stickstoff. Sie ersetzen keine Beratung (z. B. Verbandsberatung, LTZ Augustenberg) und keine Düngebedarfsermittlung.</p>
+  <div class="reihe"><button class="haupt" id="b-speichern" value="ok">Speichern</button><button type="button" id="b-loeschen">Löschen</button><button type="button" id="b-abbrechen">Abbrechen</button></div>
+</form></dialog>
+<dialog id="zaehlen">
+  <h2>Auf dem Foto zählen: <span id="z-art">Pflanzen</span></h2>
+  <p class="hinweis">Jede Pflanze innerhalb der Zählfläche antippen. Nochmal antippen entfernt den Punkt.</p>
+  <canvas id="z-bild"></canvas>
+  <div class="zwei"><div><label for="z-flaeche">Zählfläche auf dem Foto</label><select id="z-flaeche"><option value="0.25">Zählrahmen 50 × 50 cm (0,25 m²)</option><option value="0.1">Zählrahmen 0,1 m² (ca. 32 × 32 cm)</option><option value="1">Zählrahmen 1 m²</option><option value="reihe">Ein Stück Reihe</option></select></div>
+  <div id="z-reihe-box" hidden><div class="zwei"><div><label for="z-laenge">Länge (m)</label><input id="z-laenge" inputmode="decimal" value="1"></div><div><label for="z-reihe">Reihenabstand (cm)</label><input id="z-reihe" inputmode="decimal" value="12,5"></div></div></div></div>
+  <p id="z-ergebnis" style="font-weight:700;font-size:18px"></p>
+  <div class="reihe"><button type="button" id="z-zurueck">Letzten Punkt weg</button><button type="button" class="haupt" id="z-fertig">Übernehmen</button><button type="button" id="z-ab">Abbrechen</button></div>
+</dialog>
 <dialog id="bild-gross"><img id="bild-gross-img" alt="Foto"><div class="reihe"><button id="bild-zu">Schließen</button></div></dialog>
 <dialog id="frage"><p id="frage-text"></p><div class="reihe"><button id="frage-nein">Abbrechen</button><button class="haupt" id="frage-ja">Ja</button></div></dialog>
 <div id="meldung"></div>
@@ -219,7 +292,8 @@ try{const s=JSON.parse(localStorage.getItem(SCHLUESSEL));if(s&&s.felder)daten=Ob
 daten.felder.forEach(f=>{if(!f.form&&f.punkte){f.form=[[f.punkte]];delete f.punkte}});
 // Anbaujahr: ab August wird schon fürs nächste Jahr geplant
 if(!daten.jahr){const d=new Date();daten.jahr=d.getMonth()>=7?d.getFullYear()+1:d.getFullYear()}
-daten.felder.forEach(f=>{if(!f.kulturen){f.kulturen={};if(f.kultur)f.kulturen[daten.jahr]=f.kultur}delete f.kultur;f.arbeiten=f.arbeiten||[];f.notizen=f.notizen||[]});
+daten.felder.forEach(f=>{if(!f.kulturen){f.kulturen={};if(f.kultur)f.kulturen[daten.jahr]=f.kultur}delete f.kultur;f.arbeiten=f.arbeiten||[];f.notizen=f.notizen||[];f.bestand=f.bestand||[]});
+const fotoIds=f=>[...(f.notizen||[]).filter(n=>n.foto).map(n=>n.id),...(f.bestand||[]).flatMap(r=>(r.fotos||[]).filter(Boolean))];
 const kv=(f,j=daten.jahr)=>(f.kulturen&&f.kulturen[j])||'';
 let speichern=()=>{try{localStorage.setItem(SCHLUESSEL,JSON.stringify(daten))}catch(e){melde('Speichern im Browser nicht möglich. Bitte Sicherung speichern.')}};
 
@@ -464,9 +538,9 @@ $('excel').onclick=async()=>{
 $('csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   laden('Schlaege '+heute()+'.csv','﻿'+[SPALTEN,...zeilen()].map(z=>z.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
 async function sicherung(mitFotos=true){
-  const fotos={};if(mitFotos)for(const f of daten.felder)for(const n of f.notizen||[])if(n.foto){const d=await fotoHolen(n.id);if(d)fotos[n.id]=d}
+  const fotos={};if(mitFotos)for(const f of daten.felder)for(const id of fotoIds(f)){const d=await fotoHolen(id);if(d)fotos[id]=d}
   const gj={type:'FeatureCollection',feldkarte:{gruppen:daten.gruppen,farbeNach:daten.farbeNach,jahr:daten.jahr,fotos},features:daten.felder.map(f=>({type:'Feature',
-    properties:{id:f.id,name:f.name,gruppe:(daten.gruppen.find(g=>g.id===f.gruppe)||{}).name||'',gruppeId:f.gruppe,kultur:f.kultur,feldblock:f.feldblock,amtlich:f.amtlich,notiz:f.notiz,flaeche_ha:+(f.ha||0).toFixed(4),quelle:f.quelle||'karte',flurstuecke:f.flurstuecke||[],kulturen:f.kulturen||{},arbeiten:f.arbeiten||[],notizen:f.notizen||[]},
+    properties:{id:f.id,name:f.name,gruppe:(daten.gruppen.find(g=>g.id===f.gruppe)||{}).name||'',gruppeId:f.gruppe,kultur:f.kultur,feldblock:f.feldblock,amtlich:f.amtlich,notiz:f.notiz,flaeche_ha:+(f.ha||0).toFixed(4),quelle:f.quelle||'karte',flurstuecke:f.flurstuecke||[],kulturen:f.kulturen||{},arbeiten:f.arbeiten||[],notizen:f.notizen||[],bestand:f.bestand||[]},
     geometry:{type:'MultiPolygon',coordinates:f.form.map(poly=>poly.map(ring=>[...ring,ring[0]].map(p=>[+p[1].toFixed(7),+p[0].toFixed(7)])))}}))};
   return gj};
 const sicherungsName=()=>'Feldkarte Sicherung '+heute()+'.json';
@@ -486,7 +560,7 @@ async function importiere(text){
       const p=ft.properties||{};let gid=p.gruppeId&&gr.some(g=>g.id===p.gruppeId)?p.gruppeId:null;
       if(!gid&&p.gruppe){let g=gr.find(x=>x.name===p.gruppe);if(!g){g={id:neueId(),name:String(p.gruppe),farbe:FARBEN[gr.length%FARBEN.length]};gr.push(g)}gid=g.id}
       const kat=p.quelle==='kataster'&&+p.flaeche_ha>0;
-      neu.push({id:p.id?String(p.id):neueId(),name:String(p.name??p.NAME??p.Name??p.schlag??''),gruppe:gid||gr[0].id,kulturen:p.kulturen&&typeof p.kulturen==='object'?p.kulturen:(p.kultur?{[daten.jahr]:String(p.kultur)}:{}),arbeiten:Array.isArray(p.arbeiten)?p.arbeiten:[],notizen:Array.isArray(p.notizen)?p.notizen:[],feldblock:String(p.feldblock??p.FLIK??''),amtlich:String(p.amtlich??''),notiz:String(p.notiz??''),form,ha:kat?+p.flaeche_ha:formFlaeche(form)/1e4,quelle:kat?'kataster':'karte',flurstuecke:Array.isArray(p.flurstuecke)?p.flurstuecke.map(String):[]})}
+      neu.push({id:p.id?String(p.id):neueId(),name:String(p.name??p.NAME??p.Name??p.schlag??''),gruppe:gid||gr[0].id,kulturen:p.kulturen&&typeof p.kulturen==='object'?p.kulturen:(p.kultur?{[daten.jahr]:String(p.kultur)}:{}),arbeiten:Array.isArray(p.arbeiten)?p.arbeiten:[],notizen:Array.isArray(p.notizen)?p.notizen:[],bestand:Array.isArray(p.bestand)?p.bestand:[],feldblock:String(p.feldblock??p.FLIK??''),amtlich:String(p.amtlich??''),notiz:String(p.notiz??''),form,ha:kat?+p.flaeche_ha:formFlaeche(form)/1e4,quelle:kat?'kataster':'karte',flurstuecke:Array.isArray(p.flurstuecke)?p.flurstuecke.map(String):[]})}
     if(!neu.length){melde('In der Datei wurden keine Felder gefunden.');return}
     const ersetzen=daten.felder.length?await frage(`${neu.length} Felder gefunden. Sollen die jetzigen ${daten.felder.length} Felder dadurch ERSETZT werden? (Abbrechen = hinzufügen)`):true;
     if(ersetzen){daten.felder=neu;daten.gruppen=gr.length?gr:daten.gruppen}else{const ids=new Set(daten.felder.map(f=>f.id));neu.forEach(f=>{if(ids.has(f.id))f.id=neueId()});daten.felder.push(...neu);gr.forEach(g=>{if(!daten.gruppen.some(x=>x.id===g.id))daten.gruppen.push(g)})}
@@ -497,7 +571,7 @@ async function importiere(text){
   catch(err){melde('Die Datei konnte nicht gelesen werden. Ist es eine Feldkarte-Sicherung?')}}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{for(const h of p.files||[]){try{const f=await h.getFile();await importiere(await f.text())}catch(e){}}});
 // Über „Teilen“ an die installierte App geschickte Sicherung (Android) übernehmen
-if(new URLSearchParams(location.search).has('geteilt')&&'caches' in window){(async()=>{try{const c=await caches.open('feldkarte-geteilt');const r=await c.match('geteilt');if(r){await c.delete('geteilt');await importiere(await r.text())}}catch(e){}history.replaceState(null,'',location.pathname)})()}
+if(new URLSearchParams(location.search).has('geteilt')&&'caches' in window){(async()=>{try{const c=await caches.open('feldkarte-geteilt');const r=await c.match('geteilt');if(r){await c.delete('geteilt');const t=await r.text();if(!await kiAntwortAnwenden(t))await importiere(t)}}catch(e){}history.replaceState(null,'',location.pathname)})()}
 $('drucken').onclick=()=>{waehle(null);setTimeout(()=>window.print(),300)};
 
 // ---------- Flurstücke (ALKIS BW, LGL, Open Data dl-de/by-2-0) ----------
@@ -588,7 +662,7 @@ $('j-zurueck').onclick=()=>jahrWechsel(-1);$('j-vor').onclick=()=>jahrWechsel(1)
 function ffListe(f){const J=daten.jahr;
   $('f-ffliste').innerHTML=[J+1,J-1,J-2,J-3,J-4,J-5].map(j=>`<div class="ff"><span>${j}</span><input data-j="${j}" list="kulturen" value="${esc(kv(f,j))}" aria-label="Kultur ${j}"></div>`).join('')}
 $('f-ffliste').addEventListener('input',e=>{const j=e.target.dataset.j;const f=daten.felder.find(x=>x.id===aktiv);if(!j||!f)return;f.kulturen[j]=e.target.value.trim();speichern()});
-function zeigeFeldExtras(f){jahrZeigen();ffListe(f);arbeitenListe(f);notizenListe(f)}
+function zeigeFeldExtras(f){jahrZeigen();ffListe(f);arbeitenListe(f);notizenListe(f);bestandListe(f)}
 
 // ---------- Arbeiten ----------
 const EINHEITEN={Düngen:['dt','kg','t','m³','l'],Säen:['kg/ha','Körner/m²','dt/ha'],Pflanzen:['Stück','kg/ha'],Kalken:['dt/ha','kg/ha'],Ernte:['t'],_:['','kg/ha','dt/ha','l/ha','Stück']};
@@ -679,6 +753,357 @@ $('n-form').addEventListener('submit',async e=>{const f=daten.felder.find(x=>x.i
 $('n-loeschen').onclick=async()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f)return;$('notiz').close();
   if(!await frage('Diese Notiz wirklich löschen?'))return;f.notizen=f.notizen.filter(n=>n.id!==notizId);fotoLoeschen(notizId);abgleich.fotoWeg&&abgleich.fotoWeg(notizId);speichern();notizenListe(f);notizenZeichnen()};
 $('bild-zu').onclick=()=>$('bild-gross').close();
+
+// ---------- Bestandsanalyse (Foto, BBCH, Dichte, Beobachtungen, Bio-Empfehlungen) ----------
+const KI_SCHLUESSEL='feldkarte-ki-schluessel',DUENGER_SCHLUESSEL='feldkarte-duenger';
+function kulturGruppe(k){k=String(k||'').toLowerCase();
+  if(/mais/.test(k))return'mais';
+  if(/bohne|erbse|soja|lupine|linse|wicke/.test(k))return'leg';
+  if(/klee|luzerne|gras/.test(k))return'klee';
+  if(/weizen|gerste|roggen|triticale|hafer|dinkel|emmer|einkorn|getreide/.test(k))return'getreide';
+  return'andere'}
+const BBCH={
+ getreide:[[0,'Trockener Samen / gerade gesät'],[9,'Auflaufen: Keimscheide durchbricht den Boden (Spitzen)'],[10,'Erstes Blatt tritt aus der Keimscheide'],[11,'1-Blatt-Stadium'],[12,'2-Blatt-Stadium'],[13,'3-Blatt-Stadium'],[21,'Beginn Bestockung: 1 Seitentrieb'],[23,'3 Seitentriebe'],[25,'Hauptbestockung: 5 Seitentriebe'],[29,'Ende Bestockung'],[30,'Beginn Schossen: Ähre ca. 1 cm über Bestockungsknoten'],[31,'1-Knoten-Stadium'],[32,'2-Knoten-Stadium'],[37,'Fahnenblatt erscheint'],[39,'Fahnenblatt voll entwickelt (Blatthäutchen sichtbar)'],[45,'Blattscheide geschwollen (Ähre im Halm)'],[49,'Grannenspitzen sichtbar'],[51,'Beginn Ährenschieben'],[55,'Mitte Ährenschieben'],[59,'Ende Ährenschieben'],[61,'Beginn Blüte'],[65,'Vollblüte'],[69,'Ende Blüte'],[71,'Kornbildung: Korninhalt wässrig'],[75,'Milchreife'],[85,'Teigreife'],[87,'Gelbreife'],[89,'Vollreife'],[92,'Totreife']],
+ mais:[[0,'Trockener Samen / gerade gesät'],[9,'Auflaufen: Keimscheide durchbricht den Boden'],[10,'Erstes Blatt aus der Keimscheide'],[12,'2-Blatt-Stadium'],[13,'3-Blatt-Stadium'],[14,'4-Blatt-Stadium'],[16,'6-Blatt-Stadium'],[18,'8-Blatt-Stadium'],[31,'1-Knoten-Stadium (Schossen)'],[33,'3 Knoten'],[39,'9 und mehr Knoten (Reihenschluss)'],[51,'Rispenschieben beginnt'],[59,'Rispe voll sichtbar'],[63,'Pollenschüttung'],[65,'Narbenfäden voll sichtbar'],[71,'Kornbildung'],[75,'Milchreife'],[83,'Beginn Teigreife (Siloreife)'],[85,'Teigreife'],[89,'Vollreife']],
+ leg:[[0,'Trockener Samen / gerade gesät'],[9,'Auflaufen'],[10,'Keimblätter / Niederblätter entfaltet'],[11,'1. Laubblatt entfaltet'],[12,'2. Laubblatt'],[13,'3. Laubblatt'],[15,'5. Laubblatt'],[19,'9 und mehr Laubblätter'],[30,'Beginn Längenwachstum'],[39,'Höchste Länge erreicht'],[51,'Blütenknospen sichtbar'],[60,'Erste Blüten offen'],[65,'Vollblüte'],[69,'Ende Blüte'],[71,'Hülsenbildung'],[79,'Hülsen ausgebildet'],[81,'Beginn Reife'],[89,'Vollreife']],
+ klee:[[0,'Gerade gesät'],[9,'Auflaufen'],[12,'2 Laubblätter'],[13,'3 Laubblätter / erste Kleeblätter'],[21,'Bestockung der Gräser'],[31,'Schossen der Gräser / Längenwachstum Klee'],[51,'Ähren der Gräser / Knospen des Klees sichtbar'],[61,'Beginn Blüte'],[65,'Vollblüte']],
+ andere:[[0,'Gerade gesät / gepflanzt'],[9,'Auflaufen'],[12,'2 Blätter'],[14,'4 Blätter'],[19,'9 und mehr Blätter'],[30,'Längenwachstum / Schossen'],[51,'Blütenstand sichtbar'],[61,'Beginn Blüte'],[65,'Vollblüte'],[71,'Frucht- / Samenbildung'],[85,'Reife beginnt'],[89,'Vollreife']]};
+const KRANK={
+ getreide:[['mehltau','Mehltau (weißer Belag)'],['septoria','Septoria (braune Flecken mit schwarzen Punkten)'],['gelbrost','Gelbrost (gelbe Pusteln in Streifen)'],['braunrost','Braunrost (braune Pusteln verstreut)'],['zwergrost','Zwergrost (Gerste)'],['netzflecken','Netzflecken (Gerste)'],['rhyncho','Rhynchosporium (Gerste, Roggen)'],['dtr','DTR-Blattdürre (Weizen)'],['fuss','Halmbasis braun / Fußkrankheiten'],['fusarium','Ährenfusarium (ausgebleichte Ährchen)'],['mutterkorn','Mutterkorn']],
+ mais:[['beulenbrand','Maisbeulenbrand'],['turcicum','Blattflecken (Turcicum)'],['stengelfaeule','Stängelfäule / Fusarium']],
+ leg:[['schoko','Schokoladenflecken (Ackerbohne)'],['brenn','Brennflecken (Erbse)'],['rostleg','Rost'],['grauschimmel','Grauschimmel'],['welke','Fuß- und Welkekrankheiten']],
+ klee:[['kleekrebs','Kleekrebs / Stängelbrenner'],['mehltau','Mehltau'],['rostleg','Rost']],
+ andere:[['mehltau','Mehltau'],['blattflecken','Blattflecken'],['rostleg','Rost'],['faeule','Fäulnis / Welke']]};
+const SCHAED={
+ getreide:[['blattlaus','Blattläuse'],['haehnchen','Getreidehähnchen (Fensterfraß)'],['schnecken','Schnecken (Fraß an Keimlingen)'],['fritfliege','Fritfliege (Herzblatt welk)'],['drahtwurm','Drahtwurm'],['maeuse','Mäuse']],
+ mais:[['drahtwurm','Drahtwurm'],['fritfliege','Fritfliege'],['zuensler','Maiszünsler'],['voegel','Krähen / Vögel'],['schnecken','Schnecken']],
+ leg:[['blattrand','Blattrandkäfer (Buchtenfraß)'],['blattlaus','Blattläuse'],['erbsenwickler','Erbsenwickler'],['schnecken','Schnecken'],['voegel','Tauben / Vögel']],
+ klee:[['maeuse','Mäuse'],['schnecken','Schnecken'],['blattrand','Blattrandkäfer']],
+ andere:[['blattlaus','Blattläuse'],['schnecken','Schnecken'],['drahtwurm','Drahtwurm'],['kaefer','Käferfraß']]};
+const UNKRAUT=[['klette','Klettenlabkraut'],['kamille','Kamille'],['vogelmiere','Vogelmiere'],['ehrenpreis','Ehrenpreis / Taubnessel'],['kornblume','Kornblume / Mohn'],['gaensefuss','Gänsefuß / Melde'],['hederich','Hederich / Ackersenf'],['knoeterich','Knöterich'],['afu','Ackerfuchsschwanz'],['windhalm','Windhalm'],['flughafer','Flughafer'],['hirse','Hirse'],['distel','Ackerkratzdistel'],['ampfer','Ampfer'],['quecke','Quecke'],['winde','Ackerwinde']];
+const GLEICH=[['fehlstellen','Fehlstellen / Lücken'],['staunaesse','Nässe / Staunässe in Senken'],['fahrspuren','Probleme in Fahrspuren'],['auswinterung','Auswinterung / Frostschaden'],['lager','Lager (umgeknickt)'],['wild','Wild- oder Vogelschaden'],['kaelte','kalte Witterung zuletzt']];
+const WURZELUNK=['distel','ampfer','quecke','winde'],GRAESER=['afu','windhalm','flughafer','hirse'];
+const WAHL={
+ farbe:['Blattfarbe',[['satt','sattgrün'],['hell','hellgrün / aufgehellt'],['spitzen','gelbe Spitzen an älteren Blättern'],['jungstreifen','junge Blätter gelb-streifig'],['altstreifen','ältere Blätter marmoriert / streifig'],['violett','violett / rötlich']]],
+ ugr:['Größe der Unkräuter',[['keim','Fädchen- / Keimblatt'],['klein','2–4 Blätter'],['gross','größer, schon etabliert']]],
+ wurzel:['Wurzeln (Spatenprobe an 2–3 Stellen)',[['gesund','weiß, kräftig, tief'],['braun','bräunlich'],['krumm','verkrüppelt / waagrecht abgeknickt']]],
+ halm:['Halm beim Schossen (Abstand der unteren Knoten)',[['normal','kurz und fest'],['weich','lang und weich']]],
+ boden:['Boden heute',[['trocken','abgetrocknet, befahrbar'],['feucht','feucht, schmiert'],['nass','nass / wassergesättigt'],['gefroren','gefroren / Schnee']]]};
+// Richtwerte Bio (Pflanzen nach Aufgang bzw. Ähren je m²), grob nach Beratungsunterlagen
+const SOLL=[[/dinkel|emmer|einkorn/,{pfl:[200,300],aehren:[350,450]}],[/sommerweizen/,{pfl:[350,450],aehren:[450,550]}],[/weizen/,{pfl:[280,380],aehren:[380,480]}],
+ [/sommergerste|braugerste/,{pfl:[300,380],aehren:[550,700]}],[/gerste/,{pfl:[250,320],aehren:[450,600]}],[/roggen/,{pfl:[220,300],aehren:[400,550]}],[/triticale/,{pfl:[250,330],aehren:[400,500]}],
+ [/hafer/,{pfl:[300,380],aehren:[400,500]}],[/mais/,{pfl:[8,11]}],[/ackerbohne|bohne/,{pfl:[35,50]}],[/erbse/,{pfl:[70,90]}],[/soja/,{pfl:[55,70]}],[/lupine/,{pfl:[70,100]}]];
+const ZAEHLART={pfl:'Pflanzen',tri:'Triebe',aehren:'Ähren'};
+const sollVon=k=>{k=String(k||'').toLowerCase();const s=SOLL.find(([re])=>re.test(k));return s?s[1]:null};
+const name_=(liste,k)=>(liste.find(x=>x[0]===k)||[k,k])[1];
+function alleBeobListen(G){return[...GLEICH,...KRANK[G],...SCHAED[G],...UNKRAUT]}
+
+let bRec=null,bFotos=[null,null,null],bGeaendert=[false,false,false],bNeu=false;
+function bestandListe(f){const l=[...(f.bestand||[])].sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  $('f-bestand').innerHTML=l.length?l.map(r=>`<button class="eintrag" data-b="${esc(r.id)}">${r.fotos?.[0]?`<img data-bfoto="${esc(r.fotos[0])}" alt="">`:`<span class="d">${esc(datumDE(r.datum).slice(0,6))}</span>`}<span><i class="ampel ${esc(r.ampel||'info')}"></i>${r.fotos?.[0]?esc(datumDE(r.datum))+' · ':''}${esc(r.kultur||'')}${r.bbch!==''&&r.bbch!=null?' · BBCH '+esc(r.bbch):''}</span><small>${esc([r.dichte?r.dichte+' '+(ZAEHLART[r.zaehlart]||'')+'/m²':'',r.anzahlTun?r.anzahlTun+(r.anzahlTun>1?' Maßnahmen':' Maßnahme')+' empfohlen':'kein dringender Handlungsbedarf'].filter(Boolean).join(' · '))}</small></button>`).join(''):'<p class="leer">Noch keine Bestandsanalyse.</p>';
+  (async()=>{for(const i of $('f-bestand').querySelectorAll('img[data-bfoto]')){const v=await fotoHolen(i.dataset.bfoto);if(v)i.src=v}})()}
+
+function bestandOeffnen(f,r){bNeu=!r;
+  const datum=heuteISO();
+  bRec=r?JSON.parse(JSON.stringify(r)):{id:neueId(),datum,kultur:kv(f,+datum.slice(0,4))||kv(f)||'',bbch:'',zaehlart:'pfl',dichte:'',zaehl:null,beob:{},wahl:{},notiz:'',fotos:[null,null,null],deckung:null,gelb:null,ungleich:null,ki:null};
+  bRec.beob=bRec.beob||{};bRec.wahl=bRec.wahl||{};bRec.fotos=bRec.fotos||[null,null,null];
+  bFotos=[null,null,null];bGeaendert=[false,false,false];
+  $('b-titel').textContent=r?'Bestandsanalyse vom '+datumDE(r.datum):'Bestandsanalyse';
+  $('b-datum').value=bRec.datum;$('b-kultur').value=bRec.kultur;$('b-notiz').value=bRec.notiz||'';$('b-dichte').value=bRec.dichte||'';$('b-zaehlart').value=bRec.zaehlart||'pfl';
+  $('b-duenger').value=localStorage.getItem(DUENGER_SCHLUESSEL)||'guelle';
+  $('b-loeschen').hidden=!r;$('b-ki-text').textContent='';
+  for(let i=0;i<3;i++){const img=$('b-foto'+i);img.hidden=true;img.removeAttribute('src');if(bRec.fotos[i])fotoHolen(bRec.fotos[i]).then(v=>{if(v){bFotos[i]=v;img.src=v;img.hidden=false;if(i===0)lokalZeigen()}})}
+  $('b-maske').hidden=true;$('b-lokal').textContent='';
+  kiBoxZeigen();bbchOptionen();beobZeichnen();auswerten();
+  $('bestand').showModal();$('bestand').scrollTop=0}
+
+function bbchOptionen(){const G=kulturGruppe(bRec.kultur);const l=BBCH[G];
+  $('b-bbch').innerHTML='<option value="">– bitte wählen –</option>'+l.map(([c,t])=>`<option value="${c}">${String(c).padStart(2,'0')} · ${esc(t)}</option>`).join('');
+  if(bRec.bbch!==''&&bRec.bbch!=null){const b=+bRec.bbch;let best=l[0][0];for(const [c] of l)if(c<=b)best=c;$('b-bbch').value=String(l.some(x=>x[0]===b)?b:best)}else $('b-bbch').value=''}
+function chips(key,liste,mehrstufig){return liste.map(([k,t])=>{const v=mehrstufig?bRec.beob[k]||0:(bRec.wahl[key]===k?1:0);
+  return `<button type="button" class="chip s${v}" data-${mehrstufig?'k':'w'}="${esc(k)}"${mehrstufig?'':` data-g="${key}"`}>${esc(t)}${mehrstufig&&v?`<em>${v===2?'stark':'vereinzelt'}</em>`:''}</button>`}).join('')}
+function beobZeichnen(){const G=kulturGruppe(bRec.kultur);
+  const teil=(titel,inhalt,hinweis='')=>`<div class="bgruppe"><b>${titel}</b>${hinweis?`<span class="hinweis"> ${hinweis}</span>`:''}<div class="chips">${inhalt}</div></div>`;
+  $('b-beob').innerHTML=
+    teil('Gleichmäßigkeit',chips('',GLEICH,true))+
+    teil('Krankheiten',chips('',KRANK[G],true),'Blätter von unten nach oben ansehen; die obersten drei Blätter sind die wichtigsten.')+
+    teil('Schädlinge',chips('',SCHAED[G],true))+
+    teil('Unkräuter und Ungräser',chips('',UNKRAUT,true))+
+    teil(WAHL.ugr[0],chips('ugr',WAHL.ugr[1]))+
+    teil(WAHL.farbe[0],chips('farbe',WAHL.farbe[1]))+
+    teil(WAHL.wurzel[0],chips('wurzel',WAHL.wurzel[1]))+
+    (G==='getreide'?teil(WAHL.halm[0],chips('halm',WAHL.halm[1])):'')+
+    teil(WAHL.boden[0],chips('boden',WAHL.boden[1]))}
+$('b-beob').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;
+  if(c.dataset.k){const k=c.dataset.k;bRec.beob[k]=((bRec.beob[k]||0)+1)%3;if(!bRec.beob[k])delete bRec.beob[k]}
+  else{const g=c.dataset.g;bRec.wahl[g]=bRec.wahl[g]===c.dataset.w?'':c.dataset.w}
+  beobZeichnen();auswerten()};
+$('b-kultur').oninput=()=>{bRec.kultur=$('b-kultur').value.trim();bbchOptionen();beobZeichnen();auswerten()};
+$('b-bbch').onchange=()=>{bRec.bbch=$('b-bbch').value===''?'':+$('b-bbch').value;auswerten()};
+$('b-dichte').oninput=()=>{const v=parseInt($('b-dichte').value,10);bRec.dichte=v>0?v:'';auswerten()};
+$('b-zaehlart').onchange=()=>{bRec.zaehlart=$('b-zaehlart').value;auswerten()};
+$('b-datum').onchange=()=>{bRec.datum=$('b-datum').value||heuteISO();auswerten()};
+$('b-duenger').onchange=()=>{try{localStorage.setItem(DUENGER_SCHLUESSEL,$('b-duenger').value)}catch(e){}auswerten()};
+$('b-notiz').oninput=()=>{bRec.notiz=$('b-notiz').value};
+
+// Fotos
+for(let i=0;i<3;i++)$('b-datei'+i).onchange=async e=>{const d=e.target.files[0];e.target.value='';if(!d)return;
+  try{bFotos[i]=await verkleinern(d,1568,.75);bGeaendert[i]=true;$('b-foto'+i).src=bFotos[i];$('b-foto'+i).hidden=false;
+    if(i===0){bRec.zaehl=null;await lokalAnalysieren()}kiBoxZeigen()}catch(err){melde('Das Bild konnte nicht gelesen werden.')}};
+// Pflanzen im Foto erkennen (nur im Gerät): Grünanteil, gelbliche Anteile, Verteilung
+function fotoAnalyse(src){return new Promise((ok,nein)=>{const img=new Image();img.onload=()=>{
+  const s=320/Math.max(img.width,img.height),w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(img.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data;
+  const N=4,zell=new Array(N*N).fill(0),zn=new Array(N*N).fill(0);let gruen=0,gelb=0;
+  for(let i=0,j=0;i<p.length;i+=4,j++){const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx,sat=mx?(mx-mn)/mx:0;
+    let hue=0;if(mx!==mn){hue=mx===r?60*(((g-b)/(mx-mn))%6):mx===g?60*((b-r)/(mx-mn)+2):60*((r-g)/(mx-mn)+4)}if(hue<0)hue+=360;
+    const istG=hue>=65&&hue<=170&&sat>.18&&v>.15,istY=!istG&&hue>=42&&hue<65&&sat>.35&&v>.35;
+    const z=Math.min(N-1,Math.floor((j/w|0)*N/h))*N+Math.min(N-1,Math.floor((j%w)*N/w));zn[z]++;
+    if(istG||istY){if(istG)gruen++;else gelb++;zell[z]++;if(istY){p[i]=255;p[i+1]=200;p[i+2]=0}}
+    else{const gr=(p[i]+p[i+1]+p[i+2])/3*.35;p[i]=p[i+1]=p[i+2]=gr}}
+  x.putImageData(d,0,0);
+  const ant=zell.map((a,i)=>a/zn[i]),m=ant.reduce((s,a)=>s+a,0)/ant.length,sd=Math.sqrt(ant.reduce((s,a)=>s+(a-m)**2,0)/ant.length);
+  const pfl=gruen+gelb;ok({deckung:Math.round(pfl/(w*h)*100),gelb:pfl?Math.round(gelb/pfl*100):0,ungleich:m>.03?Math.round(sd/m*100)/100:null,maske:c.toDataURL('image/jpeg',.8)})};
+  img.onerror=()=>nein(new Error('Bild'));img.src=src})}
+async function lokalAnalysieren(){if(!bFotos[0])return;try{const a=await fotoAnalyse(bFotos[0]);bRec.deckung=a.deckung;bRec.gelb=a.gelb;bRec.ungleich=a.ungleich;$('b-maske').src=a.maske;lokalText();auswerten()}catch(e){}}
+async function lokalZeigen(){if(!bFotos[0])return;try{const a=await fotoAnalyse(bFotos[0]);$('b-maske').src=a.maske}catch(e){}lokalText()}
+function lokalText(){if(bRec.deckung==null){$('b-lokal').textContent='';return}
+  $('b-lokal').innerHTML=`Grün bedeckt: <b>${bRec.deckung} %</b> · davon gelblich: <b>${bRec.gelb} %</b>${bRec.ungleich!=null?` · Verteilung: <b>${bRec.ungleich>.6?'ungleichmäßig':bRec.ungleich>.35?'etwas ungleich':'gleichmäßig'}</b>`:''} <button type="button" id="b-maske-an" class="klein">So wurde erkannt</button>`;
+  $('b-maske-an').onclick=()=>{$('b-maske').hidden=!$('b-maske').hidden}}
+
+// Zählen auf dem Foto
+let zPunkte=[],zBild=null;
+$('b-zaehlen').onclick=()=>{if(!bFotos[0]){melde('Bitte zuerst ein Bestandsfoto aufnehmen.');return}
+  zPunkte=bRec.zaehl?.punkte?[...bRec.zaehl.punkte]:[];$('z-flaeche').value=bRec.zaehl?.flaeche||'0.25';$('z-reihe').value=bRec.zaehl?.reihe||'12,5';$('z-laenge').value=bRec.zaehl?.laenge||'1';
+  $('z-art').textContent=ZAEHLART[bRec.zaehlart]||'Pflanzen';zFlaecheUmschalten();
+  zBild=new Image();zBild.onload=()=>{$('zaehlen').showModal();requestAnimationFrame(zZeichnen)};zBild.src=bFotos[0]};
+function zFlaeche(){const v=$('z-flaeche').value;if(v!=='reihe')return+v;const r=parseFloat($('z-reihe').value.replace(',','.'))/100,l=parseFloat($('z-laenge').value.replace(',','.'));return r>0&&l>0?r*l:0}
+function zFlaecheUmschalten(){$('z-reihe-box').hidden=$('z-flaeche').value!=='reihe';zErgebnis()}
+function zErgebnis(){const a=zFlaeche();$('z-ergebnis').textContent=`${zPunkte.length} gezählt`+(a?` → ${Math.round(zPunkte.length/a)} je m²`:'')}
+function zZeichnen(){const c=$('z-bild'),br=Math.min(c.parentElement.clientWidth||600,900),h=Math.round(br*zBild.height/zBild.width);
+  c.width=br;c.height=h;const x=c.getContext('2d');x.drawImage(zBild,0,0,br,h);
+  zPunkte.forEach(([px,py],i)=>{x.beginPath();x.arc(px*br,py*h,9,0,7);x.fillStyle='#f0a500';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#1d2418';x.font='bold 10px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,px*br,py*h)});zErgebnis()}
+$('z-bild').onclick=e=>{const c=$('z-bild'),r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+  const i=zPunkte.findIndex(([a,b])=>Math.hypot((a-px)*r.width,(b-py)*r.height)<14);if(i>=0)zPunkte.splice(i,1);else zPunkte.push([+px.toFixed(4),+py.toFixed(4)]);zZeichnen()};
+$('z-flaeche').onchange=zFlaecheUmschalten;$('z-reihe').oninput=zErgebnis;$('z-laenge').oninput=zErgebnis;
+$('z-zurueck').onclick=()=>{zPunkte.pop();zZeichnen()};
+$('z-ab').onclick=()=>$('zaehlen').close();
+$('z-fertig').onclick=()=>{const a=zFlaeche();if(!a){melde('Bitte die Zählfläche angeben.');return}
+  bRec.zaehl={punkte:zPunkte,flaeche:$('z-flaeche').value,reihe:$('z-reihe').value,laenge:$('z-laenge').value};
+  if(zPunkte.length){bRec.dichte=Math.round(zPunkte.length/a);$('b-dichte').value=bRec.dichte}$('zaehlen').close();auswerten()};
+
+// ---------- KI-Auswertung: kostenlos über den Claude-Chat oder automatisch mit eigenem Schlüssel ----------
+const KI_WARTET='feldkarte-ki-wartet',FOTONAMEN=['Bestand von oben','Blätter / Nahaufnahme','Wurzeln'];
+const kiSchluessel=()=>{try{return localStorage.getItem(KI_SCHLUESSEL)||''}catch(e){return''}};
+function kiBoxZeigen(){const k=kiSchluessel(),foto=bFotos.some(Boolean);
+  $('b-chat').disabled=!foto;$('b-ki').hidden=!k;$('b-ki').disabled=!foto;$('b-ki-einrichten').open=false;$('b-ki-weg').hidden=!k;
+  $('b-chat-schritte').hidden=true;$('b-antwort').hidden=true;$('b-antwort-ok').hidden=true;$('b-antwort').value='';
+  $('b-ki-status').textContent=foto?'':'Für die Auswertung durch Claude erst ein Foto aufnehmen. Ohne Foto: Werte unten selbst eintragen, die Empfehlungen kommen trotzdem.';
+  if(bRec.ki)kiErgebnisZeigen()}
+$('b-ki-speichern').onclick=()=>{const k=$('b-ki-key').value.trim();if(!/^sk-ant-/.test(k)){melde('Das sieht nicht wie ein Schlüssel von Anthropic aus (beginnt mit sk-ant-).');return}
+  try{localStorage.setItem(KI_SCHLUESSEL,k)}catch(e){}$('b-ki-key').value='';melde('Schlüssel auf diesem Gerät gespeichert.');kiBoxZeigen()};
+$('b-ki-weg').onclick=async()=>{if(await frage('KI-Schlüssel von diesem Gerät entfernen?')){try{localStorage.removeItem(KI_SCHLUESSEL)}catch(e){}kiBoxZeigen()}};
+function kiErgebnisZeigen(){const k=bRec.ki;if(!k)return;const G=kulturGruppe(bRec.kultur),L_=alleBeobListen(G);
+  $('b-ki-text').innerHTML=`<b>Vorschlag von Claude</b> (bitte prüfen):<br>${k.bbch!=null?`BBCH ${esc(k.bbch)}: ${esc(k.bbch_begruendung||'')}<br>`:''}`+
+   (k.befunde?.length?'Erkannt: '+k.befunde.map(b=>esc(name_(L_,b.schluessel))+' ('+esc(b.staerke)+')').join(', ')+'<br>':'')+
+   (k.dichte_schaetzung?`Geschätzte Dichte: ca. ${esc(k.dichte_schaetzung)} je m² (Zählen ist genauer)<br>`:'')+
+   `${esc(k.einschaetzung||'')}${k.fotohinweis?`<br><i>${esc(k.fotohinweis)}</i>`:''}`}
+function kiAuftrag(chat){const G=kulturGruppe(bRec.kultur),L_=alleBeobListen(G);
+  return `Du bist Pflanzenbauberater für den ökologischen Ackerbau in Baden-Württemberg. Werte die ${chat?'angehängten ':''}Fotos eines Feldbestands aus${chat?' ('+bFotos.map((d,i)=>d?FOTONAMEN[i]:null).filter(Boolean).join(', ')+')':''}.
+Kultur laut Landwirt: ${bRec.kultur||'unbekannt'}. Aufnahmedatum: ${datumDE(bRec.datum)}.
+Bestimme das BBCH-Stadium der Kultur so genau, wie es die Fotos erlauben. Melde unter "befunde" nur, was auf den Fotos wirklich zu sehen ist, und nur mit diesen Schlüsseln:
+${L_.map(([k,t])=>k+' = '+t).join('\n')}
+blattfarbe: satt = sattgrün, hell = aufgehellt, spitzen = gelbe Spitzen ältere Blätter, jungstreifen = junge Blätter gelb-streifig, altstreifen = ältere Blätter marmoriert, violett, unklar.
+unkraut_groesse: keim, klein (2–4 Blätter), gross oder keins.
+bodenbedeckung_prozent: geschätzter Anteil grüner Pflanzen am Bild. dichte_schaetzung: Pflanzen (vor Bestockung), Triebe oder Ähren je m², nur wenn ein Zählrahmen oder Maßstab sichtbar ist, sonst 0. bbch: -1 wenn nicht bestimmbar.
+einschaetzung: 2 bis 4 kurze, einfache Sätze auf Deutsch zum Zustand des Bestands. Keine Empfehlungen zu chemischen Pflanzenschutzmitteln oder mineralischem Stickstoff (Bio-Betrieb).
+fotohinweis: kurzer Tipp, wie das nächste Foto besser auswertbar wäre, oder leer.`+(chat?`
+
+Antworte NUR mit einem einzigen JSON-Codeblock genau in diesem Aufbau, ohne Text davor oder danach:
+\`\`\`json
+{"feldkarte":"bestandsanalyse","kultur_erkannt":"","bbch":0,"bbch_begruendung":"","bodenbedeckung_prozent":0,"dichte_schaetzung":0,"befunde":[{"schluessel":"","staerke":"vereinzelt oder stark","begruendung":""}],"blattfarbe":"","unkraut_groesse":"","einschaetzung":"","fotohinweis":""}
+\`\`\``:'')}
+// Antwort (aus Chat, Zwischenablage oder Teilen) robust lesen
+function kiAntwortLesen(t){t=String(t||'');const kand=[];const fence=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)kand.push(fence[1]);
+  const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a>=0&&z>a)kand.push(t.slice(a,z+1));
+  for(let k of kand){for(const v of [k,k.replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'").replace(/,\s*([}\]])/g,'$1')]){try{const e=JSON.parse(v);if(e&&typeof e==='object'&&('bbch' in e||'befunde' in e))return e}catch(x){}}}
+  return null}
+function kiUebernehmen(e){const G=kulturGruppe(bRec.kultur),keys=new Set(alleBeobListen(G).map(x=>x[0]));
+  const bb=parseInt(e.bbch,10);const bef=(Array.isArray(e.befunde)?e.befunde:[]).filter(b=>b&&keys.has(b.schluessel)).map(b=>({schluessel:b.schluessel,staerke:/stark|2/.test(String(b.staerke))?'stark':'vereinzelt',begruendung:String(b.begruendung||'')}));
+  bRec.ki={kultur_erkannt:String(e.kultur_erkannt||''),bbch:bb>=0&&bb<=99?bb:null,bbch_begruendung:String(e.bbch_begruendung||''),bodenbedeckung_prozent:+e.bodenbedeckung_prozent||0,dichte_schaetzung:+e.dichte_schaetzung||0,befunde:bef,blattfarbe:String(e.blattfarbe||''),unkraut_groesse:String(e.unkraut_groesse||''),einschaetzung:String(e.einschaetzung||''),fotohinweis:String(e.fotohinweis||''),datum:new Date().toISOString()};
+  if(bRec.ki.bbch!=null&&(bRec.bbch===''||bRec.bbch==null))bRec.bbch=bRec.ki.bbch;
+  for(const b of bef)if(!bRec.beob[b.schluessel])bRec.beob[b.schluessel]=b.staerke==='stark'?2:1;
+  if(WAHL.farbe[1].some(x=>x[0]===bRec.ki.blattfarbe)&&!bRec.wahl.farbe)bRec.wahl.farbe=bRec.ki.blattfarbe;
+  if(WAHL.ugr[1].some(x=>x[0]===bRec.ki.unkraut_groesse)&&!bRec.wahl.ugr)bRec.wahl.ugr=bRec.ki.unkraut_groesse;
+  bbchOptionen();beobZeichnen();kiErgebnisZeigen();auswerten()}
+async function kiAntwortAnwenden(text,still){const e=kiAntwortLesen(text);if(!e)return false;
+  if(!$('bestand').open||!bRec){let w=null;try{w=JSON.parse(localStorage.getItem(KI_WARTET))}catch(x){}
+    const f=w&&daten.felder.find(x=>x.id===w.feld),r=f&&(f.bestand||[]).find(x=>x.id===w.id);
+    if(!r){if(!still)melde('Keine offene Bestandsanalyse gefunden. Bitte die Analyse öffnen und dort „Antwort einfügen“ tippen.');return true}
+    waehle(f.id);bestandOeffnen(f,r)}
+  kiUebernehmen(e);await bestandSpeichern();try{localStorage.removeItem(KI_WARTET)}catch(x){}
+  $('b-chat-schritte').hidden=true;$('b-ki-status').textContent='Antwort von Claude übernommen und gespeichert. Bitte die Vorschläge unten kurz prüfen.';
+  setTimeout(()=>$('b-ki-text').scrollIntoView({block:'center'}),200);return true}
+const alsDatei=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
+async function kopieren(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();return ok}}
+// Weg 1 (kostenlos): Fotos + Anfrage an die Claude-App / claude.ai geben
+$('b-chat').onclick=async()=>{if(!bFotos.some(Boolean))return;const f=await bestandSpeichern();if(!f)return;
+  try{localStorage.setItem(KI_WARTET,JSON.stringify({feld:f.id,id:bRec.id}))}catch(e){}
+  const text=kiAuftrag(true),dateien=bFotos.map((d,i)=>d?alsDatei(d,`Feldkarte ${i+1} ${FOTONAMEN[i].replace(/\W+/g,' ').trim()}.jpg`):null).filter(Boolean);
+  const kopiert=await kopieren(text);let geteilt=false;
+  if(navigator.canShare&&navigator.canShare({files:dateien})){try{await navigator.share({files:dateien,text});geteilt=true}catch(e){if(e.name==='AbortError'){$('b-ki-status').textContent='Teilen abgebrochen.';return}}}
+  if(!geteilt){dateien.forEach((d,i)=>setTimeout(()=>laden(d.name,d,'image/jpeg'),i*400));window.open('https://claude.ai/new','_blank','noopener')}
+  $('b-chat-schritte').hidden=false;
+  $('b-chat-hilfe').innerHTML=geteilt?
+    `<b>So geht es weiter:</b><br>1. In der Liste <b>Claude</b> wählen und senden.${kopiert?' Fehlt der Text, ins Eingabefeld tippen und „Einfügen“ wählen (die Anfrage ist schon kopiert).':''}<br>2. Wenn die Antwort da ist: unter der Antwort auf <b>Kopieren</b> tippen. Am Android-Handy geht auch <b>Teilen → Feldkarte</b>, dann wird alles automatisch übernommen.<br>3. Zurück in die Feldkarte und hier auf <b>Antwort einfügen</b> tippen.`:
+    `<b>So geht es weiter:</b><br>1. Im neuen Tab (claude.ai) die gespeicherten Fotos ${dateien.length>1?'(„Feldkarte 1…“, „Feldkarte 2…“)':'(„Feldkarte 1…“)'} aus dem Download-Ordner ins Chatfenster ziehen.<br>2. Ins Eingabefeld klicken, <b>Strg+V</b> drücken (die Anfrage ist kopiert) und senden.<br>3. Unter der Antwort auf <b>Kopieren</b> klicken, zurück zur Feldkarte und hier <b>Antwort einfügen</b>.`;
+  $('b-chat-schritte').scrollIntoView({block:'nearest'})};
+$('b-einfuegen').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(t&&await kiAntwortAnwenden(t))return;
+  $('b-antwort').hidden=false;$('b-antwort-ok').hidden=false;$('b-antwort').focus();
+  melde(t?'In der Zwischenablage ist keine passende Antwort. Bitte die Antwort von Claude unten einfügen.':'Bitte die Antwort von Claude in das Feld einfügen (lange tippen → Einfügen).')};
+$('b-antwort-ok').onclick=async()=>{if(!await kiAntwortAnwenden($('b-antwort').value))melde('Darin wurde keine Auswertung gefunden. Bitte die ganze Antwort von Claude kopieren.')};
+// Weg 2 (kostet wenige Cent): automatisch mit eigenem API-Schlüssel
+$('b-ki').onclick=async()=>{const key=kiSchluessel();if(!key)return;const bilder=bFotos.map((d,i)=>d?[d,FOTONAMEN[i]]:null).filter(Boolean);if(!bilder.length)return;
+  const G=kulturGruppe(bRec.kultur),keys=alleBeobListen(G).map(x=>x[0]);
+  const schema={type:'object',additionalProperties:false,required:['kultur_erkannt','bbch','bbch_begruendung','bodenbedeckung_prozent','dichte_schaetzung','befunde','blattfarbe','unkraut_groesse','einschaetzung','fotohinweis'],properties:{
+    kultur_erkannt:{type:'string'},bbch:{type:'integer'},bbch_begruendung:{type:'string'},bodenbedeckung_prozent:{type:'integer'},dichte_schaetzung:{type:'integer'},
+    befunde:{type:'array',items:{type:'object',additionalProperties:false,required:['schluessel','staerke','begruendung'],properties:{schluessel:{type:'string',enum:keys},staerke:{type:'string',enum:['vereinzelt','stark']},begruendung:{type:'string'}}}},
+    blattfarbe:{type:'string',enum:['satt','hell','spitzen','jungstreifen','altstreifen','violett','unklar']},unkraut_groesse:{type:'string',enum:['keim','klein','gross','keins']},
+    einschaetzung:{type:'string'},fotohinweis:{type:'string'}}};
+  const content=[];bilder.forEach(([d,t],i)=>{content.push({type:'text',text:`Bild ${i+1}: ${t}`});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d.split(',')[1]}})});content.push({type:'text',text:kiAuftrag(false)});
+  const anfrage=mitFallback=>fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign({'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},mitFallback?{'anthropic-beta':'server-side-fallback-2026-07-01'}:{}),
+    body:JSON.stringify(Object.assign({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium',format:{type:'json_schema',schema}},messages:[{role:'user',content}]},mitFallback?{fallbacks:'default'}:{}))});
+  $('b-ki').disabled=true;$('b-ki-status').textContent='Claude wertet aus … (dauert meist 20–60 Sekunden)';
+  try{let res=await anfrage(true);if(res.status===400)res=await anfrage(false);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok){const m=res.status===401?'Der Schlüssel wurde nicht angenommen.':res.status===429||res.status===529?'Claude ist gerade ausgelastet. Bitte später nochmal.':res.status===402||/credit|billing/i.test(j?.error?.message||'')?'Kein Guthaben auf dem Anthropic-Konto.':'Fehler: '+(j?.error?.message||res.status);throw new Error(m)}
+    if(j.stop_reason==='refusal')throw new Error('Claude hat die Auswertung abgelehnt.');
+    const e=JSON.parse((j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));
+    kiUebernehmen(e);$('b-ki-status').textContent='Fertig. Die Vorschläge sind unten eingetragen, bitte kurz prüfen.'}
+  catch(err){$('b-ki-status').textContent=err instanceof TypeError?'Keine Verbindung (Internet?).':(err.message||'Auswertung fehlgeschlagen.')}
+  finally{$('b-ki').disabled=!bFotos.some(Boolean)}};
+
+// ---------- Regeln: Bio-Empfehlungen ----------
+function empfehlungen(r){const E=[],add=(stufe,titel,text,arbeit)=>E.push({stufe,titel,text,arbeit});
+  const G=kulturGruppe(r.kultur),k=String(r.kultur||'').toLowerCase(),b=r.bbch===''||r.bbch==null?null:+r.bbch,o=r.beob||{},w=r.wahl||{};
+  const d=new Date((r.datum||heuteISO())+'T12:00'),mon=d.getMonth()+1,tag=d.getDate();
+  const has=x=>!!o[x],stark=x=>o[x]===2,unk=UNKRAUT.map(u=>u[0]).filter(has),samenUnk=unk.filter(u=>!WURZELUNK.includes(u)),gras=unk.filter(u=>GRAESER.includes(u));
+  const nass=w.boden==='nass'||w.boden==='gefroren',kalt=has('kaelte')||w.boden==='gefroren';
+  if(b==null)add('info','BBCH-Stadium fehlt','Ohne Entwicklungsstadium sind die Empfehlungen zu Striegel und Düngung nur grob. Bitte das Stadium oben wählen.');
+  // Stadium: was jetzt wichtig ist
+  if(b!=null){let t='';
+    if(G==='getreide')t=b<10?'Auflaufen: auf Schneckenfraß, Vogelfraß und Lücken achten.':b<20?'Jugendentwicklung: Feldaufgang zählen (Pflanzen je m²). Ab dem 3-Blatt-Stadium kann gestriegelt werden.':b<30?'Bestockung: Jetzt entscheidet sich, wie viele Ähren je m² es werden. Gute Stickstoff-Versorgung zur Bestockung ist wichtig.':b<33?'Schossen: Halmstabilität prüfen (Abstand der unteren Knoten). Letzte Möglichkeit für Gülle und Striegel.':b<40?'Fahnenblatt: Die obersten drei Blätter auf Krankheiten ansehen, sie bringen den Großteil des Ertrags.':b<60?'Ährenschieben: Ähren je m² zählen. Flughafer und Disteln sind jetzt gut zu sehen und lassen sich herausziehen.':b<70?'Blüte: Bei Regen während der Blüte steigt die Gefahr für Ährenfusarium, besonders nach Mais.':b<85?'Kornfüllung: Jetzt nur beobachten, Lager und Krankheiten notieren.':'Reife: Ernte planen, Kornfeuchte prüfen.';
+    else if(G==='mais')t=b<10?'Auflaufen: auf Vogelfraß und Drahtwurm achten.':b<20?'Jugendentwicklung: Hauptzeit für Striegel und Hacke. Mais ist anfangs konkurrenzschwach.':b<40?'Längenwachstum bis Reihenschluss: letztes Hacken/Häufeln.':b<70?'Blüte: Wasserbedarf hoch, Bestand nur beobachten.':'Kornfüllung: Silomais erntereif bei ca. 32–35 % Trockenmasse (BBCH 83–85).';
+    else if(G==='leg')t=b<10?'Auflaufen: auf Vogel- und Schneckenfraß achten.':b<30?'Jugendentwicklung: Zeit für Striegel und Hacke. Knöllchen an den Wurzeln prüfen (innen rosa = sie binden Stickstoff).':b<60?'Längenwachstum: Bestand schließt sich, Unkraut wird unterdrückt.':b<70?'Blüte: Blattläuse und Krankheiten beobachten.':'Hülsen und Reife: Ernte planen.';
+    else if(G==='klee')t=b<20?'Ansaat / Jugend: Unkraut im Blick behalten, bei Bedarf Schröpfschnitt.':'Bestand: Schnittzeitpunkt nach Aufwuchs planen (Gräser beim Ährenschieben, Klee bei Knospe bis Blühbeginn).';
+    if(t)add('info','BBCH '+b+': was jetzt wichtig ist',t)}
+  // Bestandsdichte
+  const s=sollVon(r.kultur),z=r.zaehlart||'pfl',n=+r.dichte||0;
+  if(n&&s&&s[z]){const [lo,hi]=s[z],wort=ZAEHLART[z];
+    if(n<lo*.75)add('rot','Bestand deutlich zu dünn',`${n} ${wort}/m², Richtwert Bio ${lo}–${hi}. `+(G==='getreide'&&z==='pfl'&&(b==null||b<30)?'Bestockung fördern: früh im Jahr Stickstoff geben (Gülle zu Vegetationsbeginn, siehe Düngung), nicht scharf striegeln. Bei weniger als etwa 150 Pflanzen/m² im Frühjahr Umbruch und Sommerung überlegen.':G==='mais'||G==='leg'?'Ursache suchen (Vögel, Drahtwurm, Saattiefe, Nässe). Nachsaat lohnt sich nur sehr früh.':'Für die nächste Saat: Saatstärke erhöhen, Saattiefe und Saatbett prüfen.'));
+    else if(n<lo)add('gelb','Bestand etwas dünn',`${n} ${wort}/m², Richtwert Bio ${lo}–${hi}. `+(G==='getreide'&&(b==null||b<32)?'Eine gute Stickstoff-Versorgung zur Bestockung hilft, Lücken zu schließen.':'Beobachten und Ursache notieren.'));
+    else if(n>hi*1.15)add('gelb','Bestand sehr dicht',`${n} ${wort}/m², Richtwert Bio ${lo}–${hi}. Dichte Bestände bekommen leichter Pilzkrankheiten und gehen eher ins Lager. Keine zusätzliche Stickstoff-Gabe mehr zum Schossen. Wachstumsregler sind im Bio-Anbau nicht erlaubt, deshalb fürs nächste Mal: Saatstärke senken oder standfestere Sorte.`);
+    else add('gruen','Bestandsdichte passt',`${n} ${wort}/m², Richtwert Bio ${lo}–${hi}.`)}
+  else if(n&&G==='getreide'&&z==='tri')add('info','Triebe gezählt',`${n} Triebe/m². Für Bio-Weizen sind zum Ende der Bestockung etwa 600–900 Triebe/m² üblich, Gerste mehr. Ähren zählen ab BBCH 51 gibt die genaueste Aussage.`);
+  else if(!n)add('info','Bestandsdichte zählen','Zählrahmen (z. B. 50 × 50 cm) an 3–5 typischen Stellen werfen, Pflanzen (später Triebe, ab Ährenschieben Ähren) zählen und den Mittelwert eintragen. Mit dem Foto geht es über „Auf dem Foto zählen“.');
+  if(r.deckung!=null&&b!=null&&((G==='getreide'&&b>=25&&b<60&&r.deckung<35)||(G==='mais'&&b>=18&&b<60&&r.deckung<40)))add('gelb','Wenig Grün auf dem Foto',`Nur ${r.deckung} % des Bildes sind grün. Für dieses Stadium wirkt der Bestand lückig oder schwach. Bitte vor Ort prüfen (Foto senkrecht von oben?).`);
+  if(r.ungleich>.6)add('info','Ungleichmäßig verteilt','Auf dem Foto wechseln dichte und lückige Stellen stark. Ursachen können Sämaschine, Nässe, Fraß oder Verdichtung sein.');
+  // Gleichmäßigkeit
+  if(has('staunaesse'))add(stark('staunaesse')?'rot':'gelb','Nässe in Senken','Stellen nicht befahren. Gräben, Drainage und Durchlässe prüfen. Mit „Notiz oder Foto“ die Stelle auf der Karte markieren, damit sie nach der Ernte (Lockerung, Ableitung) wiedergefunden wird.');
+  if(has('fahrspuren'))add('gelb','Fahrspuren','Bodendruck senken (Reifendruck runter, nur bei abgetrocknetem Boden fahren, feste Fahrgassen). Verdichtungen nach der Ernte gezielt lockern und tiefwurzelnde Zwischenfrüchte säen.');
+  if(has('fehlstellen'))add(stark('fehlstellen')?'gelb':'info','Fehlstellen','Ursache suchen: Saattechnik, Nässe, Schnecken, Vögel, Wild, Auswinterung. '+(G==='getreide'&&b!=null&&b<=13?'Bei großen Lücken ist jetzt noch eine Nachsaat möglich.':'Lücken werden sonst schnell von Unkraut besiedelt.'));
+  if(has('auswinterung'))add(stark('auswinterung')?'rot':'gelb','Auswinterung','Im Frühjahr Pflanzen zählen, sobald es wächst. Unter etwa 150 Getreidepflanzen/m² lohnt oft eine Sommerung. Leichtes Walzen kann hochgefrorene Pflanzen wieder andrücken.',{art:'Walzen',bem:'Nach Auswinterung andrücken'});
+  if(has('lager'))add('gelb','Lager','Bei der Ernte langsamer fahren, Ährenheber nutzen. Fürs nächste Mal: standfestere Sorte, geringere Saatstärke, weniger Stickstoff im Frühjahr.');
+  if(has('wild'))add('info','Wild- oder Vogelschaden','Schaden mit Foto und Ort festhalten (Notiz). Für Wildschaden: Jagdpächter bzw. Gemeinde rechtzeitig informieren (Fristen beachten).');
+  // Striegel / Hacke
+  const keinFahren=nass?' Heute nicht fahren: Boden zu nass oder gefroren, der Striegel würde schmieren und verdichten.':(w.boden==='feucht'?' Besser warten, bis die Oberfläche abgetrocknet ist.':'');
+  const grossTxt=w.ugr==='gross'?' Das Unkraut ist schon groß: Der Striegel wirkt dann kaum noch. Bei Reihenabstand ab ca. 25 cm lieber hacken.':'';
+  const ST={art:'Striegeln',bem:'Empfehlung Bestandsanalyse'},HA={art:'Hacken',bem:'Empfehlung Bestandsanalyse'};
+  if(b!=null&&G==='getreide'){
+    if(b<9)add('gelb','Blindstriegeln','3–5 Tage nach der Saat striegeln, solange das Unkraut im Fädchenstadium ist (weiße Keimfäden im Boden). Saatgut muss mindestens 3 cm tief liegen.'+keinFahren,ST);
+    else if(b<=12)add('info','Jetzt nicht striegeln','Getreide ist vom Spitzen bis zum 2-Blatt-Stadium empfindlich. Ab dem 3-Blatt-Stadium (BBCH 13) wieder striegeln.');
+    else if(b<=29){if(samenUnk.length)add(nass?'info':'gelb','Striegeln jetzt sinnvoll','Getreide verträgt den Striegel ab 3-Blatt gut, ab Bestockung auch schärfer (Zinken steiler, schneller fahren). Am besten wirkt es bei Unkraut im Keimblatt- bis 2-Blatt-Stadium, auf abgetrocknetem Boden und bei Sonne und Wind. Kontrolle: höchstens 5–10 % der Getreidepflanzen dürfen verschüttet sein.'+grossTxt+keinFahren+((mon>=11||mon<=2)?' Im Winter nur bei abgetrocknetem, befahrbarem Boden.':''),ST);
+      else add('info','Striegeln nur bei Bedarf','Kein Samenunkraut gesehen. Striegeln lohnt sich dann nur gegen eine Verkrustung oder zum Belüften im Frühjahr.')}
+    else if(b<=32){if(samenUnk.length)add(nass?'info':'gelb','Letzte Gelegenheit zum Striegeln','Beim Beginn des Schossens ein letztes Mal vorsichtig striegeln. '+(has('klette')?'Klettenlabkraut wächst später über den Bestand und erschwert die Ernte: jetzt angehen, danach geht es nur noch mit der Hacke. ':'')+grossTxt+keinFahren,ST)}
+    else if(unk.length)add('info','Kein Striegeln mehr','Ab dem 2-Knoten-Stadium (BBCH 32) nicht mehr striegeln. Unkraut notieren und nach der Ernte angehen (Stoppelbearbeitung, Fruchtfolge). Einzelne Disteln oder Flughafer vor der Samenreife herausziehen.')}
+  if(b!=null&&G==='mais'){
+    if(b<9)add('gelb','Blindstriegeln','Etwa 3–5 Tage nach der Saat und kurz vor dem Auflaufen striegeln (Saattiefe mind. 5 cm).'+keinFahren,ST);
+    else if(b<=10)add('info','Jetzt nicht striegeln','Mais im Spitzen ist sehr empfindlich. Ab dem 3-Blatt-Stadium wieder.');
+    else if(b<=18){add(samenUnk.length&&!nass?'gelb':'info','Striegel und Hacke','Ab 3-Blatt vorsichtig striegeln, am besten nachmittags, wenn die Pflanzen etwas welk und elastisch sind. Hacken zwischen den Reihen, anfangs mit Schutzscheiben. Ab etwa 6 Blättern häufeln, damit Unkraut in der Reihe verschüttet wird.'+grossTxt+keinFahren,HA)}
+    else if(unk.length)add('info','Reihenschluss','Nach dem Reihenschluss ist keine Pflege mehr möglich. Unkraut notieren für die Fruchtfolge.')}
+  if(b!=null&&G==='leg'){
+    if(b<9)add('gelb','Blindstriegeln','Vor dem Auflaufen striegeln (Saattiefe Ackerbohne 6–8 cm, Erbse 4–6 cm).'+keinFahren,ST);
+    else if(/bohne/.test(k)&&b<30&&samenUnk.length)add(nass?'info':'gelb','Striegeln und Hacken','Ackerbohnen vertragen den Striegel ab dem Auflaufen bis etwa 15 cm Höhe gut. Bei weiter Reihe hacken.'+grossTxt+keinFahren,ST);
+    else if(/erbse/.test(k)&&samenUnk.length)add(b>=13&&b<30&&!nass?'gelb':'info','Striegeln bei Erbsen',b<13?'Erbsen erst ab dem 3-Blatt-Stadium striegeln.':b<30?'Jetzt striegeln möglich, bis sich die Ranken der Nachbarpflanzen verhaken.'+grossTxt+keinFahren:'Die Ranken sind verhakt, jetzt nicht mehr striegeln.',b>=13&&b<30?ST:null);
+    else if(samenUnk.length&&b<30)add(nass?'info':'gelb','Striegeln oder Hacken','Leguminosen in der Jugend mit Striegel oder Hacke pflegen, solange die Pflanzen noch klein und stabil sind.'+grossTxt+keinFahren,ST)}
+  if(G==='klee'&&samenUnk.length)add('gelb','Schröpfschnitt statt Striegel','Kleegras nicht striegeln. Wenn Samenunkraut (Melde, Kamille, Gänsefuß) über das Kleegras wächst: Schröpfschnitt auf 8–10 cm. Danach setzt sich das Kleegras meist durch.',{art:'Mähen',bem:'Schröpfschnitt'});
+  const wu=unk.filter(u=>WURZELUNK.includes(u));
+  if(wu.length)add(wu.some(stark)?'gelb':'info','Wurzelunkräuter: '+wu.map(u=>name_(UNKRAUT,u)).join(', '),'Gegen Wurzelunkräuter hilft der Striegel nicht. Disteln und Ampfer ausstechen oder vor der Samenreife köpfen. Mittelfristig wirken zwei Jahre Kleegras mit häufigem Schnitt am besten. Nach der Ernte mehrmals flach schälen'+(wu.includes('quecke')?' (bei Quecke die Ausläufer an die Oberfläche holen und austrocknen lassen)':'')+'.');
+  if(gras.length)add(gras.some(stark)?'gelb':'info','Ungräser: '+gras.map(u=>name_(UNKRAUT,u)).join(', '),'Der Striegel erfasst Gräser nur im Keimblatt-Stadium. Wirksamer ist die Fruchtfolge: mehr Sommerungen und Kleegras, Wintergetreide etwas später säen, vor der Saat ein „falsches Saatbett“ anlegen. Flughafer vor der Samenreife herausziehen.');
+  // Krankheiten
+  const kr=KRANK[G].map(x=>x[0]).filter(has);
+  if(kr.length){const T={mehltau:'Wird durch dichte Bestände und viel Stickstoff gefördert. Meist ist Sortenwahl die beste Vorsorge.',septoria:'Breitet sich bei Regen von unten nach oben aus. Vorsorge: weite Fruchtfolge, nicht zu früh säen, widerstandsfähige Sorte.',gelbrost:'Kann sich in kühl-feuchten Jahren schnell ausbreiten. Wichtigste Maßnahme ist eine robuste Sorte. Fahnenblatt beobachten.',braunrost:'Tritt eher in warmen Jahren spät auf. Sortenwahl ist die wichtigste Maßnahme.',zwergrost:'Sortenwahl, Ausfallgerste beseitigen.',netzflecken:'Überdauert auf Stroh: Stroh gut zerkleinern und einarbeiten, Gerste nicht nach Gerste.',rhyncho:'Überdauert auf Ernteresten: Stroh einarbeiten, Fruchtfolge.',dtr:'Typisch bei Weizen nach Weizen: Stroh einarbeiten, Fruchtfolge auflockern.',fuss:'Fußkrankheiten deuten auf zu viel Getreide in der Fruchtfolge hin: Getreideanteil senken, Kleegras einbauen.',fusarium:'Besonders nach Mais als Vorfrucht: Maisstoppeln fein zerkleinern und einarbeiten, kein Weizen direkt nach Mais. Befallenes Erntegut getrennt halten und untersuchen lassen.',mutterkorn:'Mutterkorn ist giftig: Erntegut reinigen lassen. Feldränder mit Gräsern vor der Blüte mähen.',beulenbrand:'Meist ohne große Folgen. Verletzungen (Hagel, Hacke) fördern ihn.',turcicum:'Ernterreste gut zerkleinern und einarbeiten, Sortenwahl.',stengelfaeule:'Fruchtfolge auflockern, Stoppeln zerkleinern.',schoko:'Wird durch feuchte, dichte Bestände gefördert. Anbaupause von mindestens 4–5 Jahren einhalten.',brenn:'Gesundes Saatgut verwenden, Anbaupause bei Erbsen 6–8 Jahre.',rostleg:'Sortenwahl, Bestand beobachten.',grauschimmel:'Feuchte, dichte Bestände meiden.',welke:'Hinweis auf zu enge Fruchtfolge mit Leguminosen: längere Anbaupause.',kleekrebs:'Rotklee nicht zu oft anbauen (Anbaupause 5–6 Jahre), Mischungen mit Luzerne oder Weißklee.',blattflecken:'Erntereste einarbeiten, Fruchtfolge.',faeule:'Nässe vermeiden, Fruchtfolge.'};
+    const ernst=kr.some(stark)&&b!=null&&b>=37&&b<75;
+    add(ernst?'rot':'gelb','Krankheiten: '+kr.map(x=>name_(KRANK[G],x)+(stark(x)?' (stark)':'')).join(', '),'Im Bio-Anbau gibt es dagegen keine Spritzmittel. Jetzt heißt das: beobachten, ob die oberen Blätter befallen werden, und den Befall notieren. '+kr.map(x=>T[x]).filter(Boolean).join(' ')+(ernst?' Starker Befall an den oberen Blättern kostet Ertrag; für die nächste Sortenwahl unbedingt notieren.':''))}
+  // Schädlinge
+  const sc=SCHAED[G].map(x=>x[0]).filter(has);
+  if(sc.length){const T={blattlaus:(mon>=9&&mon<=11?'Im Herbst übertragen Blattläuse das Gelbverzwergungsvirus. Vorsorge: Wintergetreide nicht zu früh säen. ':'')+'Meist halten Nützlinge (Marienkäfer, Schwebfliegen, Florfliegen) die Läuse in Schach. Blühstreifen und Feldränder fördern sie.',haehnchen:'Der Fensterfraß sieht schlimm aus, kostet aber selten Ertrag. Erst ab etwa einer Larve je Fahnenblatt wird es kritisch. Nützlinge helfen.',schnecken:'Saatbett gut rückverfestigen (walzen), Ränder zu Grünland beobachten. Eisen-III-Phosphat-Schneckenkorn ist im Bio-Anbau zugelassen (Pflanzenschutzmittel: in DiPAgE dokumentieren).',fritfliege:'Spätere Saat im Herbst bzw. zügige Jugendentwicklung im Frühjahr hilft.',drahtwurm:'Kommt vor allem nach Grünland oder Kleegras vor. Bodenbearbeitung im Sommer bei Trockenheit senkt den Bestand.',maeuse:'Sitzstangen für Greifvögel aufstellen, Feldränder kurz halten, Bodenbearbeitung stört die Baue.',zuensler:'Trichogramma-Schlupfwespen zum Flugbeginn (Juni/Juli) ausbringen, nach der Ernte Stoppeln fein häckseln und einarbeiten.',voegel:'Saattiefe ausreichend wählen, Vergrämung, Saat zügig zum Auflaufen bringen.',blattrand:'Buchtenfraß ist meist harmlos, sobald die Pflanzen etwa 6 Blätter haben.',erbsenwickler:'Großen Abstand zu letztjährigen Erbsenflächen halten.',kaefer:'Fraß beobachten und Stärke notieren.'};
+    add(sc.some(stark)?'gelb':'info','Schädlinge: '+sc.map(x=>name_(SCHAED[G],x)+(stark(x)?' (stark)':'')).join(', '),sc.map(x=>T[x]).filter(Boolean).join(' '),sc.includes('schnecken')&&G!=='klee'?{art:'Walzen',bem:'Gegen Schnecken rückverfestigen'}:null)}
+  // Nährstoffe und Düngung
+  const dg=($('b-duenger')?.value)||localStorage.getItem(DUENGER_SCHLUESSEL)||'guelle';
+  const sperreMist=mon===12||(mon===1&&tag<=15),sperreGuelle=mon===12||mon===1||mon===11||mon===10;
+  const nMangel=['hell','spitzen'].includes(w.farbe)||(n&&s&&s[z]&&n<s[z][0]&&G==='getreide');
+  let duengung=false;
+  if(G==='getreide'&&nMangel){
+    if(kalt||has('staunaesse')||nass)add('gelb','Aufhellung: erst Kälte und Nässe ausschließen','Gelbliche oder helle Blätter kommen oft von Kälte oder nassem Boden und verwachsen sich. Erst wenn es wärmer und trockener ist, erneut beurteilen.');
+    if(b!=null&&b>37)add('info','Für Stickstoff ist es spät','Ab dem Fahnenblatt hebt Stickstoff vor allem noch das Eiweiß, kaum den Ertrag. Gülle lässt sich jetzt kaum noch ohne Schaden ausbringen.');
+    else{duengung=true;
+      if(dg==='guelle')add(sperreGuelle?'info':'gelb','Düngung mit Rindergülle',(sperreGuelle?'Gerade gilt die Sperrfrist für Gülle (auf Ackerland nach der Ernte bis 31. Januar). Planen für danach: ':'')+'Etwa 15–25 m³/ha Rindergülle zu Vegetationsbeginn bzw. zur Bestockung, spätestens bis zum Schossen (BBCH 32). Das sind grob 25–45 kg sofort wirksamer Stickstoff/ha. Mit Schleppschlauch, bei kühlem, feuchtem Wetter, nicht auf nassen oder gefrorenen Boden.',sperreGuelle?null:{art:'Düngen',mittel:'Rindergülle',bem:'Kopfdüngung nach Bestandsanalyse'});
+      else if(dg==='mist')add('gelb','Rindermist wirkt jetzt kaum','Rindermist enthält etwa 5 kg Stickstoff je Tonne, davon werden im ersten Jahr nur etwa 10–20 % frei. Als Kopfdünger im wachsenden Getreide hilft er dem jetzigen Bestand deshalb wenig. Besser: Mist vor der nächsten Saat einarbeiten, z. B. 20–30 t/ha vor Mais, Hackfrüchten oder Getreide. Wenn möglich zur Bestockung lieber Gülle oder Jauche nehmen.'+(sperreMist?' Hinweis: Festmist hat vom 1.12. bis 15.1. Sperrfrist.':''));
+      else if(dg==='kompost')add('gelb','Mistkompost wirkt langsam','Mistkompost gibt im ersten Jahr nur wenig Stickstoff frei. Früh im Frühjahr fein verteilt (10–15 t/ha) ist möglich, die schnelle Wirkung bleibt aber gering. Er verbessert vor allem Humus und Bodenleben.'+(sperreMist?' Hinweis: Kompost hat vom 1.12. bis 15.1. Sperrfrist.':''));
+      else add('info','Kein schnell wirkender Dünger da','Im Bio-Getreide kommt der Stickstoff dann vor allem aus der Vorfrucht. Fürs nächste Jahr: Getreide direkt nach Kleegras oder Leguminosen stellen, Wirtschaftsdünger mit Nachbarbetrieben tauschen.')}}
+  if(G==='mais'&&nMangel&&b!=null&&b<=18){duengung=true;
+    add('gelb','Stickstoff für den Mais',dg==='guelle'?'Rindergülle bis zum 6–8-Blatt-Stadium zwischen die Reihen (Schleppschlauch) und beim Hacken einarbeiten, etwa 20–25 m³/ha.':'Mais nutzt Rindermist gut, weil der Stickstoff im Sommer frei wird, aber nur, wenn er vor der Saat eingearbeitet wurde (25–35 t/ha). Jetzt hilft am ehesten Gülle oder Jauche zwischen den Reihen.',dg==='guelle'?{art:'Düngen',mittel:'Rindergülle',bem:'Zwischen die Reihen'}:null)}
+  if(G==='leg'&&['hell','spitzen'].includes(w.farbe))add('gelb','Leguminose hellgrün: Knöllchen prüfen','Leguminosen holen sich den Stickstoff selbst und brauchen keinen N-Dünger. Einige Pflanzen ausgraben und Knöllchen aufschneiden: innen rosa bis rot = aktiv. Weiß oder grün = keine Stickstoffbindung (Nässe, Verdichtung, bei Soja fehlende Impfung). Auch Schwefelmangel ist möglich.');
+  if(G==='klee'&&['hell','spitzen'].includes(w.farbe))add('info','Kleegras hellgrün','Oft Schwefelmangel oder wenig Klee im Bestand. Gülle fördert vor allem die Gräser und drängt den Klee zurück.');
+  if(w.farbe==='jungstreifen')add('gelb','Hinweis auf Schwefelmangel','Gelbe Streifen an den jungen Blättern deuten auf Schwefelmangel. Das ist im Bio-Anbau häufig, besonders auf leichten Böden, nach nassen Wintern und bei Klee und Leguminosen. Gülle und Mist liefern etwas Schwefel. Im Öko-Landbau zugelassen sind auch Gips (Calciumsulfat natürlicher Herkunft) und Kieserit, ca. 20–40 kg Schwefel/ha. Vorher beim Verband nachfragen.');
+  if(w.farbe==='altstreifen')add('info','Hinweis auf Magnesiummangel','Marmorierte ältere Blätter deuten auf Magnesiummangel. Bodenprobe machen lassen. Langfristig über Magnesiumkalk bei der Kalkung, kurzfristig über Kieserit (im Öko-Landbau zugelassen, vorher beim Verband nachfragen).');
+  if(w.farbe==='violett')add('info','Violette Verfärbung','Meist Kälte, die sich verwächst. Hält sie an, kann Phosphormangel dahinterstecken: Bodenprobe; langfristig über Mist und Kompost ausgleichen.');
+  if(w.farbe==='satt'&&!nMangel)add('gruen','Blattfarbe gut','Sattes Grün spricht für eine gute Stickstoff-Versorgung.');
+  if(duengung)add('info','Rechtliches zur Düngung','Vor der ersten Düngung im Jahr ist eine Düngebedarfsermittlung Pflicht. Sperrfristen: Festmist und Kompost 1.12.–15.1., Gülle auf Ackerland nach der Ernte bis 31.1. Nicht auf gefrorenen, schneebedeckten oder wassergesättigten Boden. Höchstens 170 kg Stickstoff/ha und Jahr aus Wirtschaftsdüngern (bei Verbänden teils weniger). Nährstoffwerte möglichst aus eigener Gülle-/Mistanalyse nehmen.');
+  // Wurzeln, Halm
+  if(w.wurzel==='braun'||w.wurzel==='krumm')add('gelb','Wurzeln nicht gesund',(w.wurzel==='krumm'?'Waagrecht abgeknickte oder verkrüppelte Wurzeln zeigen meist eine Verdichtung. Spatenprobe machen: Wo ist die dichte Schicht? ':'Bräunliche Wurzeln deuten auf Staunässe, Sauerstoffmangel oder Fußkrankheiten. ')+'Abhilfe: nur bei abgetrocknetem Boden fahren, nach der Ernte gezielt lockern, tiefwurzelnde Zwischenfrüchte (Ölrettich, Luzerne, Kleegras) und weniger Getreide hintereinander.');
+  if(w.wurzel==='gesund')add('gruen','Wurzeln gesund','Weiße, kräftige Wurzeln zeigen einen gesunden Boden und gute Nährstoffaufnahme.');
+  if(G==='getreide'&&w.halm==='weich')add('gelb','Lagergefahr','Lange, weiche untere Halmabschnitte erhöhen die Lagergefahr. Wachstumsregler sind im Bio-Anbau nicht erlaubt. Jetzt: keine weitere Stickstoff-Gabe. Fürs nächste Mal: standfeste Sorte, geringere Saatstärke, Stickstoff im Frühjahr vorsichtiger.');
+  if(r.ki?.einschaetzung)add('info','Einschätzung der KI',r.ki.einschaetzung);
+  const rang={rot:0,gelb:1,info:2,gruen:3};E.sort((a,b)=>rang[a.stufe]-rang[b.stufe]);return E}
+function ampelVon(E){return E.some(e=>e.stufe==='rot')?'rot':E.some(e=>e.stufe==='gelb')?'gelb':'gruen'}
+let bLetzte=[];
+function auswerten(){if(!bRec)return;const s=sollVon(bRec.kultur),z=bRec.zaehlart||'pfl';
+  $('b-soll').textContent=s&&s[z]?`Richtwert Bio für ${bRec.kultur}: ${s[z][0]}–${s[z][1]} ${ZAEHLART[z]}/m²`:(s?'Für diese Zählart gibt es keinen Richtwert.':'');
+  const b=$('b-bbch').value;$('b-bbch-text').textContent=b===''?'Tipp: Die KI kann das Stadium vorschlagen. Beim Getreide hilft es, eine Pflanze aufzuschneiden (Knoten tastbar?).':'';
+  bLetzte=empfehlungen(bRec);const amp=ampelVon(bLetzte),zahl=bLetzte.filter(e=>e.stufe==='rot'||e.stufe==='gelb').length;
+  $('b-auswertung').innerHTML=`<div class="ampelzeile"><i class="ampel ${amp}"></i><b>${amp==='rot'?'Handeln nötig':amp==='gelb'?(zahl>1?zahl+' Punkte beachten':'1 Punkt beachten'):'Bestand in Ordnung'}</b></div>`+
+    bLetzte.map((e,i)=>`<div class="empf ${e.stufe}"><b>${esc(e.titel)}</b><p>${esc(e.text)}</p>${e.arbeit?`<button type="button" class="klein" data-e="${i}">Als Arbeit eintragen: ${esc(e.arbeit.art)}</button>`:''}</div>`).join('')}
+$('b-auswertung').onclick=async e=>{const t=e.target.closest('[data-e]');if(!t)return;const a=bLetzte[+t.dataset.e]?.arbeit;if(!a)return;
+  const f=await bestandSpeichern();if(!f)return;$('bestand').close();arbeitOeffnen(f);
+  $('a-datum').value=heuteISO();$('a-art').value=a.art;artUmstellen();$('a-mittel').value=a.mittel||'';$('a-menge').value='';$('a-bem').value=a.bem||''};
+async function bestandSpeichern(){const f=daten.felder.find(x=>x.id===aktiv);if(!f||!bRec)return null;
+  bRec.datum=$('b-datum').value||heuteISO();bRec.kultur=$('b-kultur').value.trim();bRec.notiz=$('b-notiz').value.trim();
+  for(let i=0;i<3;i++)if(bGeaendert[i]&&bFotos[i]){const id=bRec.id+'-b'+i;bRec.fotos[i]=id;await fotoSpeichern(id,bFotos[i]);abgleich.fotoHoch&&abgleich.fotoHoch(id,bFotos[i]);bGeaendert[i]=false}
+  const E=empfehlungen(bRec);bRec.ampel=ampelVon(E);bRec.anzahlTun=E.filter(e=>e.stufe==='rot'||e.stufe==='gelb').length;
+  f.bestand=f.bestand||[];const i=f.bestand.findIndex(x=>x.id===bRec.id);const kopie=JSON.parse(JSON.stringify(bRec));if(i>=0)f.bestand[i]=kopie;else f.bestand.push(kopie);
+  bNeu=false;$('b-loeschen').hidden=false;speichern();bestandListe(f);return f}
+$('f-bestand-neu').onclick=()=>{const f=daten.felder.find(x=>x.id===aktiv);if(f)bestandOeffnen(f)};
+$('f-bestand').onclick=e=>{const t=e.target.closest('[data-b]');const f=daten.felder.find(x=>x.id===aktiv);if(t&&f)bestandOeffnen(f,(f.bestand||[]).find(r=>r.id===t.dataset.b))};
+$('b-form').addEventListener('submit',async e=>{await bestandSpeichern();melde('Bestandsanalyse gespeichert.')});
+$('b-abbrechen').onclick=()=>$('bestand').close();
+$('b-loeschen').onclick=async()=>{const f=daten.felder.find(x=>x.id===aktiv);if(!f||!bRec)return;$('bestand').close();
+  if(!await frage('Diese Bestandsanalyse wirklich löschen?'))return;
+  for(const id of bRec.fotos||[])if(id){fotoLoeschen(id);abgleich.fotoWeg&&abgleich.fotoWeg(id)}
+  f.bestand=(f.bestand||[]).filter(r=>r.id!==bRec.id);speichern();bestandListe(f)};
 
 // ---------- In die Ackerschlagkartei (.xlsx) übernehmen ----------
 function skript(src){return new Promise((ok,nein)=>{if([...document.scripts].some(s=>s.src===src))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=nein;document.head.appendChild(s)})}
@@ -772,9 +1197,9 @@ const abgleich={};
    abgleich.fotoWeg=id=>{if(nutzer)ref().collection('fotos').doc(id).delete().catch(()=>{})};
    abgleich.fotoLaden=async id=>{if(!nutzer)return null;try{const d=await ref().collection('fotos').doc(id).get();if(d.exists){await fotoSpeichern(id,d.data().data);return d.data().data}}catch(e){}return null};
    function neuZeichnen(){alleZeichnen();liste();notizenZeichnen();if(aktiv){const f=daten.felder.find(x=>x.id===aktiv);if(f){ebenen[f.id].setStyle({weight:4});zeigeFeldExtras(f)}else waehle(null)}}
-   async function fotosNachholen(){for(const f of daten.felder)for(const n of f.notizen||[])if(n.foto){const d=await db().catch(()=>null);
-       const da=d&&await new Promise(ok=>{const r=d.transaction('fotos').objectStore('fotos').getKey(n.id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
-       if(da)abgleich.fotoHoch(n.id,await fotoHolen(n.id))}}
+   async function fotosNachholen(){for(const f of daten.felder)for(const id of fotoIds(f)){const d=await db().catch(()=>null);
+       const da=d&&await new Promise(ok=>{const r=d.transaction('fotos').objectStore('fotos').getKey(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
+       if(da)abgleich.fotoHoch(id,await fotoHolen(id))}}
    auth.onAuthStateChanged(u=>{abmelden.forEach(x=>x());abmelden=[];nutzer=u;
      $('abgleich-an').hidden=!!u;$('abgleich-aus').hidden=!u;
      if(!u){status('Nicht angemeldet. Mit Google anmelden, damit Handy und PC denselben Stand haben.');return}
