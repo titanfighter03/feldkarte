@@ -8,4 +8,4 @@ Datenquellen: Luftbild (DOP 20) und Flurstücke (ALKIS) des LGL Baden-Württembe
 
 Im Feld unter „Bestand prüfen“: Fotos (Bestand, Blätter, Wurzeln), Bestandsdichte (auch durch Antippen auf dem Foto), BBCH-Stadium und Beobachtungen eintragen. Die App gibt daraus Empfehlungen für den Bio-Anbau (Striegel, Hacke, Gülle/Mist, Vorsorge gegen Krankheiten). Die Grünanteil-Auswertung des Fotos läuft nur im Gerät.
 
-Freiwillig: KI-Auswertung mit eigenem Anthropic-Schlüssel. Dann werden nur die Fotos und die Kultur an Anthropic geschickt; der Schlüssel bleibt im Browser des Geräts.
+Auswertung durch Claude: kostenlos über den normalen Claude-Chat (Fotos und Anfrage per Teilen/Kopieren an Claude, Antwort mit „Antwort einfügen“ oder am Android-Handy per Teilen → Feldkarte zurück). Wahlweise ganz automatisch mit eigenem Anthropic-Schlüssel. Es gehen nur die Fotos und die Kultur raus; der Schlüssel bleibt im Browser des Geräts.

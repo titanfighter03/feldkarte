@@ -92,10 +92,10 @@ button.klein{min-height:34px;padding:4px 10px;font-size:14px;margin-top:6px}
 .fotoreihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fotoreihe .knopf{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:6px;min-height:90px;color:var(--ink)}
 .fotoreihe img{width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:4px}
-#b-maske{max-width:100%;border-radius:8px;margin-top:6px;display:block}
+#b-maske{max-width:100%;border-radius:8px;margin-top:6px;display:block}#b-maske[hidden]{display:none}
 #b-ki-text{background:#eef3fb;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:15px}#b-ki-text:empty{display:none}
 #zaehlen{max-width:960px}#z-bild{width:100%;display:block;touch-action:manipulation;cursor:crosshair;border-radius:8px}
-details.ki{margin-top:8px}details.ki summary{cursor:pointer;color:#4a5640;font-size:14px}
+details.ki{margin-top:8px}.schritte{background:#fff9e6;border:2px solid #f0a500;border-radius:10px;padding:8px 12px;margin-top:8px}.schritte p{margin:0}details.ki summary{cursor:pointer;color:#4a5640;font-size:14px}
 @media(max-width:800px){body{height:100vh;height:100dvh}main{grid-template-columns:1fr;grid-template-rows:var(--kh,50dvh) 30px minmax(0,1fr)}aside{border-left:0}
   #trenner{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--grün2);border-block:1px solid var(--rand);touch-action:none;cursor:ns-resize;user-select:none}
   #trenner .griff{width:48px;height:5px;border-radius:3px;background:#8a9a7c}
@@ -229,11 +229,16 @@ details.ki{margin-top:8px}details.ki summary{cursor:pointer;color:#4a5640;font-s
     <label class="knopf">Wurzeln (Spatenprobe)<input type="file" id="b-datei2" accept="image/*" hidden><img id="b-foto2" alt="" hidden></label>
   </div>
   <p class="hinweis" id="b-lokal"></p><img id="b-maske" alt="Erkannte Pflanzen" hidden>
-  <div class="reihe"><button type="button" class="haupt" id="b-ki" hidden>Fotos von der KI auswerten lassen</button></div>
+  <div class="reihe"><button type="button" class="haupt" id="b-chat">Kostenlos von Claude auswerten lassen</button><button type="button" id="b-ki" hidden>Automatisch auswerten (Schlüssel)</button></div>
+  <div id="b-chat-schritte" class="schritte" hidden><p id="b-chat-hilfe"></p>
+    <div class="reihe"><button type="button" class="haupt" id="b-einfuegen">Antwort einfügen</button></div>
+    <textarea id="b-antwort" rows="4" placeholder="Antwort von Claude hier einfügen" hidden></textarea>
+    <div class="reihe"><button type="button" id="b-antwort-ok" hidden>Übernehmen</button></div></div>
   <p class="hinweis" id="b-ki-status"></p>
   <div id="b-ki-text"></div>
-  <details class="ki" id="b-ki-einrichten"><summary>KI-Auswertung einrichten (freiwillig)</summary>
-    <p class="hinweis">Die KI (Claude von Anthropic) erkennt auf dem Foto BBCH-Stadium, Krankheiten, Schädlinge und Unkräuter und trägt Vorschläge ein. Dafür werden <b>nur die Fotos dieser Analyse und die Kultur</b> an Anthropic geschickt, sonst nichts (keine Feldnamen, kein Ort). Du brauchst einen eigenen Schlüssel von <b>console.anthropic.com</b> (Konto mit Guthaben); eine Auswertung kostet wenige Cent. Der Schlüssel bleibt nur auf diesem Gerät und wird nicht abgeglichen.</p>
+  <p class="hinweis">Claude (dein normaler Claude-Chat, App oder claude.ai) erkennt BBCH-Stadium, Krankheiten, Schädlinge und Unkräuter und trägt Vorschläge ein. Dafür gehen nur diese Fotos und die Kultur an Claude, keine Feldnamen und kein Ort.</p>
+  <details class="ki" id="b-ki-einrichten"><summary>Ganz automatisch mit eigenem Schlüssel (kostet wenige Cent)</summary>
+    <p class="hinweis">Mit einem eigenen Schlüssel von <b>console.anthropic.com</b> (Konto mit Guthaben, getrennt vom Claude-Abo) wertet die App ohne Kopieren aus. Der Schlüssel bleibt nur auf diesem Gerät und wird nicht abgeglichen.</p>
     <label for="b-ki-key">Schlüssel (beginnt mit sk-ant-)</label><input id="b-ki-key" type="password" autocomplete="off">
     <div class="reihe"><button type="button" id="b-ki-speichern">Schlüssel speichern</button><button type="button" id="b-ki-weg" hidden>Schlüssel entfernen</button></div>
   </details>
@@ -566,7 +571,7 @@ async function importiere(text){
   catch(err){melde('Die Datei konnte nicht gelesen werden. Ist es eine Feldkarte-Sicherung?')}}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{for(const h of p.files||[]){try{const f=await h.getFile();await importiere(await f.text())}catch(e){}}});
 // Über „Teilen“ an die installierte App geschickte Sicherung (Android) übernehmen
-if(new URLSearchParams(location.search).has('geteilt')&&'caches' in window){(async()=>{try{const c=await caches.open('feldkarte-geteilt');const r=await c.match('geteilt');if(r){await c.delete('geteilt');await importiere(await r.text())}}catch(e){}history.replaceState(null,'',location.pathname)})()}
+if(new URLSearchParams(location.search).has('geteilt')&&'caches' in window){(async()=>{try{const c=await caches.open('feldkarte-geteilt');const r=await c.match('geteilt');if(r){await c.delete('geteilt');const t=await r.text();if(!await kiAntwortAnwenden(t))await importiere(t)}}catch(e){}history.replaceState(null,'',location.pathname)})()}
 $('drucken').onclick=()=>{waehle(null);setTimeout(()=>window.print(),300)};
 
 // ---------- Flurstücke (ALKIS BW, LGL, Open Data dl-de/by-2-0) ----------
@@ -888,51 +893,96 @@ $('z-fertig').onclick=()=>{const a=zFlaeche();if(!a){melde('Bitte die Zählfläc
   bRec.zaehl={punkte:zPunkte,flaeche:$('z-flaeche').value,reihe:$('z-reihe').value,laenge:$('z-laenge').value};
   if(zPunkte.length){bRec.dichte=Math.round(zPunkte.length/a);$('b-dichte').value=bRec.dichte}$('zaehlen').close();auswerten()};
 
-// ---------- KI-Auswertung (freiwillig, eigener Schlüssel, Fotos gehen an Anthropic) ----------
+// ---------- KI-Auswertung: kostenlos über den Claude-Chat oder automatisch mit eigenem Schlüssel ----------
+const KI_WARTET='feldkarte-ki-wartet',FOTONAMEN=['Bestand von oben','Blätter / Nahaufnahme','Wurzeln'];
 const kiSchluessel=()=>{try{return localStorage.getItem(KI_SCHLUESSEL)||''}catch(e){return''}};
 function kiBoxZeigen(){const k=kiSchluessel(),foto=bFotos.some(Boolean);
-  $('b-ki').hidden=!k;$('b-ki').disabled=!foto;$('b-ki-einrichten').open=false;$('b-ki-weg').hidden=!k;
-  $('b-ki-status').textContent=k?(foto?'':'Für die KI-Auswertung erst ein Foto aufnehmen.'):'Ohne KI: Werte und Beobachtungen unten selbst eintragen. Die Empfehlungen kommen trotzdem.';
+  $('b-chat').disabled=!foto;$('b-ki').hidden=!k;$('b-ki').disabled=!foto;$('b-ki-einrichten').open=false;$('b-ki-weg').hidden=!k;
+  $('b-chat-schritte').hidden=true;$('b-antwort').hidden=true;$('b-antwort-ok').hidden=true;$('b-antwort').value='';
+  $('b-ki-status').textContent=foto?'':'Für die Auswertung durch Claude erst ein Foto aufnehmen. Ohne Foto: Werte unten selbst eintragen, die Empfehlungen kommen trotzdem.';
   if(bRec.ki)kiErgebnisZeigen()}
 $('b-ki-speichern').onclick=()=>{const k=$('b-ki-key').value.trim();if(!/^sk-ant-/.test(k)){melde('Das sieht nicht wie ein Schlüssel von Anthropic aus (beginnt mit sk-ant-).');return}
   try{localStorage.setItem(KI_SCHLUESSEL,k)}catch(e){}$('b-ki-key').value='';melde('Schlüssel auf diesem Gerät gespeichert.');kiBoxZeigen()};
 $('b-ki-weg').onclick=async()=>{if(await frage('KI-Schlüssel von diesem Gerät entfernen?')){try{localStorage.removeItem(KI_SCHLUESSEL)}catch(e){}kiBoxZeigen()}};
 function kiErgebnisZeigen(){const k=bRec.ki;if(!k)return;const G=kulturGruppe(bRec.kultur),L_=alleBeobListen(G);
-  $('b-ki-text').innerHTML=`<b>Vorschlag der KI</b> (bitte prüfen):<br>${k.bbch!=null?`BBCH ${esc(k.bbch)}: ${esc(k.bbch_begruendung||'')}<br>`:''}`+
+  $('b-ki-text').innerHTML=`<b>Vorschlag von Claude</b> (bitte prüfen):<br>${k.bbch!=null?`BBCH ${esc(k.bbch)}: ${esc(k.bbch_begruendung||'')}<br>`:''}`+
    (k.befunde?.length?'Erkannt: '+k.befunde.map(b=>esc(name_(L_,b.schluessel))+' ('+esc(b.staerke)+')').join(', ')+'<br>':'')+
    (k.dichte_schaetzung?`Geschätzte Dichte: ca. ${esc(k.dichte_schaetzung)} je m² (Zählen ist genauer)<br>`:'')+
    `${esc(k.einschaetzung||'')}${k.fotohinweis?`<br><i>${esc(k.fotohinweis)}</i>`:''}`}
-$('b-ki').onclick=async()=>{const key=kiSchluessel();if(!key)return;const bilder=bFotos.map((d,i)=>d?[d,['Bestand von oben','Blätter / Nahaufnahme','Wurzeln'][i]]:null).filter(Boolean);if(!bilder.length)return;
-  const G=kulturGruppe(bRec.kultur),L_=alleBeobListen(G),keys=L_.map(x=>x[0]);
+function kiAuftrag(chat){const G=kulturGruppe(bRec.kultur),L_=alleBeobListen(G);
+  return `Du bist Pflanzenbauberater für den ökologischen Ackerbau in Baden-Württemberg. Werte die ${chat?'angehängten ':''}Fotos eines Feldbestands aus${chat?' ('+bFotos.map((d,i)=>d?FOTONAMEN[i]:null).filter(Boolean).join(', ')+')':''}.
+Kultur laut Landwirt: ${bRec.kultur||'unbekannt'}. Aufnahmedatum: ${datumDE(bRec.datum)}.
+Bestimme das BBCH-Stadium der Kultur so genau, wie es die Fotos erlauben. Melde unter "befunde" nur, was auf den Fotos wirklich zu sehen ist, und nur mit diesen Schlüsseln:
+${L_.map(([k,t])=>k+' = '+t).join('\n')}
+blattfarbe: satt = sattgrün, hell = aufgehellt, spitzen = gelbe Spitzen ältere Blätter, jungstreifen = junge Blätter gelb-streifig, altstreifen = ältere Blätter marmoriert, violett, unklar.
+unkraut_groesse: keim, klein (2–4 Blätter), gross oder keins.
+bodenbedeckung_prozent: geschätzter Anteil grüner Pflanzen am Bild. dichte_schaetzung: Pflanzen (vor Bestockung), Triebe oder Ähren je m², nur wenn ein Zählrahmen oder Maßstab sichtbar ist, sonst 0. bbch: -1 wenn nicht bestimmbar.
+einschaetzung: 2 bis 4 kurze, einfache Sätze auf Deutsch zum Zustand des Bestands. Keine Empfehlungen zu chemischen Pflanzenschutzmitteln oder mineralischem Stickstoff (Bio-Betrieb).
+fotohinweis: kurzer Tipp, wie das nächste Foto besser auswertbar wäre, oder leer.`+(chat?`
+
+Antworte NUR mit einem einzigen JSON-Codeblock genau in diesem Aufbau, ohne Text davor oder danach:
+\`\`\`json
+{"feldkarte":"bestandsanalyse","kultur_erkannt":"","bbch":0,"bbch_begruendung":"","bodenbedeckung_prozent":0,"dichte_schaetzung":0,"befunde":[{"schluessel":"","staerke":"vereinzelt oder stark","begruendung":""}],"blattfarbe":"","unkraut_groesse":"","einschaetzung":"","fotohinweis":""}
+\`\`\``:'')}
+// Antwort (aus Chat, Zwischenablage oder Teilen) robust lesen
+function kiAntwortLesen(t){t=String(t||'');const kand=[];const fence=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)kand.push(fence[1]);
+  const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a>=0&&z>a)kand.push(t.slice(a,z+1));
+  for(let k of kand){for(const v of [k,k.replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'").replace(/,\s*([}\]])/g,'$1')]){try{const e=JSON.parse(v);if(e&&typeof e==='object'&&('bbch' in e||'befunde' in e))return e}catch(x){}}}
+  return null}
+function kiUebernehmen(e){const G=kulturGruppe(bRec.kultur),keys=new Set(alleBeobListen(G).map(x=>x[0]));
+  const bb=parseInt(e.bbch,10);const bef=(Array.isArray(e.befunde)?e.befunde:[]).filter(b=>b&&keys.has(b.schluessel)).map(b=>({schluessel:b.schluessel,staerke:/stark|2/.test(String(b.staerke))?'stark':'vereinzelt',begruendung:String(b.begruendung||'')}));
+  bRec.ki={kultur_erkannt:String(e.kultur_erkannt||''),bbch:bb>=0&&bb<=99?bb:null,bbch_begruendung:String(e.bbch_begruendung||''),bodenbedeckung_prozent:+e.bodenbedeckung_prozent||0,dichte_schaetzung:+e.dichte_schaetzung||0,befunde:bef,blattfarbe:String(e.blattfarbe||''),unkraut_groesse:String(e.unkraut_groesse||''),einschaetzung:String(e.einschaetzung||''),fotohinweis:String(e.fotohinweis||''),datum:new Date().toISOString()};
+  if(bRec.ki.bbch!=null&&(bRec.bbch===''||bRec.bbch==null))bRec.bbch=bRec.ki.bbch;
+  for(const b of bef)if(!bRec.beob[b.schluessel])bRec.beob[b.schluessel]=b.staerke==='stark'?2:1;
+  if(WAHL.farbe[1].some(x=>x[0]===bRec.ki.blattfarbe)&&!bRec.wahl.farbe)bRec.wahl.farbe=bRec.ki.blattfarbe;
+  if(WAHL.ugr[1].some(x=>x[0]===bRec.ki.unkraut_groesse)&&!bRec.wahl.ugr)bRec.wahl.ugr=bRec.ki.unkraut_groesse;
+  bbchOptionen();beobZeichnen();kiErgebnisZeigen();auswerten()}
+async function kiAntwortAnwenden(text,still){const e=kiAntwortLesen(text);if(!e)return false;
+  if(!$('bestand').open||!bRec){let w=null;try{w=JSON.parse(localStorage.getItem(KI_WARTET))}catch(x){}
+    const f=w&&daten.felder.find(x=>x.id===w.feld),r=f&&(f.bestand||[]).find(x=>x.id===w.id);
+    if(!r){if(!still)melde('Keine offene Bestandsanalyse gefunden. Bitte die Analyse öffnen und dort „Antwort einfügen“ tippen.');return true}
+    waehle(f.id);bestandOeffnen(f,r)}
+  kiUebernehmen(e);await bestandSpeichern();try{localStorage.removeItem(KI_WARTET)}catch(x){}
+  $('b-chat-schritte').hidden=true;$('b-ki-status').textContent='Antwort von Claude übernommen und gespeichert. Bitte die Vorschläge unten kurz prüfen.';
+  setTimeout(()=>$('b-ki-text').scrollIntoView({block:'center'}),200);return true}
+const alsDatei=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
+async function kopieren(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();return ok}}
+// Weg 1 (kostenlos): Fotos + Anfrage an die Claude-App / claude.ai geben
+$('b-chat').onclick=async()=>{if(!bFotos.some(Boolean))return;const f=await bestandSpeichern();if(!f)return;
+  try{localStorage.setItem(KI_WARTET,JSON.stringify({feld:f.id,id:bRec.id}))}catch(e){}
+  const text=kiAuftrag(true),dateien=bFotos.map((d,i)=>d?alsDatei(d,`Feldkarte ${i+1} ${FOTONAMEN[i].replace(/\W+/g,' ').trim()}.jpg`):null).filter(Boolean);
+  const kopiert=await kopieren(text);let geteilt=false;
+  if(navigator.canShare&&navigator.canShare({files:dateien})){try{await navigator.share({files:dateien,text});geteilt=true}catch(e){if(e.name==='AbortError'){$('b-ki-status').textContent='Teilen abgebrochen.';return}}}
+  if(!geteilt){dateien.forEach((d,i)=>setTimeout(()=>laden(d.name,d,'image/jpeg'),i*400));window.open('https://claude.ai/new','_blank','noopener')}
+  $('b-chat-schritte').hidden=false;
+  $('b-chat-hilfe').innerHTML=geteilt?
+    `<b>So geht es weiter:</b><br>1. In der Liste <b>Claude</b> wählen und senden.${kopiert?' Fehlt der Text, ins Eingabefeld tippen und „Einfügen“ wählen (die Anfrage ist schon kopiert).':''}<br>2. Wenn die Antwort da ist: unter der Antwort auf <b>Kopieren</b> tippen. Am Android-Handy geht auch <b>Teilen → Feldkarte</b>, dann wird alles automatisch übernommen.<br>3. Zurück in die Feldkarte und hier auf <b>Antwort einfügen</b> tippen.`:
+    `<b>So geht es weiter:</b><br>1. Im neuen Tab (claude.ai) die gespeicherten Fotos ${dateien.length>1?'(„Feldkarte 1…“, „Feldkarte 2…“)':'(„Feldkarte 1…“)'} aus dem Download-Ordner ins Chatfenster ziehen.<br>2. Ins Eingabefeld klicken, <b>Strg+V</b> drücken (die Anfrage ist kopiert) und senden.<br>3. Unter der Antwort auf <b>Kopieren</b> klicken, zurück zur Feldkarte und hier <b>Antwort einfügen</b>.`;
+  $('b-chat-schritte').scrollIntoView({block:'nearest'})};
+$('b-einfuegen').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(t&&await kiAntwortAnwenden(t))return;
+  $('b-antwort').hidden=false;$('b-antwort-ok').hidden=false;$('b-antwort').focus();
+  melde(t?'In der Zwischenablage ist keine passende Antwort. Bitte die Antwort von Claude unten einfügen.':'Bitte die Antwort von Claude in das Feld einfügen (lange tippen → Einfügen).')};
+$('b-antwort-ok').onclick=async()=>{if(!await kiAntwortAnwenden($('b-antwort').value))melde('Darin wurde keine Auswertung gefunden. Bitte die ganze Antwort von Claude kopieren.')};
+// Weg 2 (kostet wenige Cent): automatisch mit eigenem API-Schlüssel
+$('b-ki').onclick=async()=>{const key=kiSchluessel();if(!key)return;const bilder=bFotos.map((d,i)=>d?[d,FOTONAMEN[i]]:null).filter(Boolean);if(!bilder.length)return;
+  const G=kulturGruppe(bRec.kultur),keys=alleBeobListen(G).map(x=>x[0]);
   const schema={type:'object',additionalProperties:false,required:['kultur_erkannt','bbch','bbch_begruendung','bodenbedeckung_prozent','dichte_schaetzung','befunde','blattfarbe','unkraut_groesse','einschaetzung','fotohinweis'],properties:{
     kultur_erkannt:{type:'string'},bbch:{type:'integer'},bbch_begruendung:{type:'string'},bodenbedeckung_prozent:{type:'integer'},dichte_schaetzung:{type:'integer'},
     befunde:{type:'array',items:{type:'object',additionalProperties:false,required:['schluessel','staerke','begruendung'],properties:{schluessel:{type:'string',enum:keys},staerke:{type:'string',enum:['vereinzelt','stark']},begruendung:{type:'string'}}}},
     blattfarbe:{type:'string',enum:['satt','hell','spitzen','jungstreifen','altstreifen','violett','unklar']},unkraut_groesse:{type:'string',enum:['keim','klein','gross','keins']},
     einschaetzung:{type:'string'},fotohinweis:{type:'string'}}};
-  const text=`Du bist Pflanzenbauberater für den ökologischen Ackerbau in Baden-Württemberg. Werte die Fotos eines Feldbestands aus.
-Kultur laut Landwirt: ${bRec.kultur||'unbekannt'}. Aufnahmedatum: ${datumDE(bRec.datum)}.
-Bestimme das BBCH-Stadium der Kultur so genau, wie es die Fotos erlauben. Melde unter "befunde" nur, was auf den Fotos wirklich zu sehen ist, und nur mit diesen Schlüsseln:
-${L_.map(([k,t])=>k+' = '+t).join('\n')}
-blattfarbe: satt = sattgrün, hell = aufgehellt, spitzen = gelbe Spitzen ältere Blätter, jungstreifen = junge Blätter gelb-streifig, altstreifen = ältere Blätter marmoriert, violett, unklar.
-bodenbedeckung_prozent: geschätzter Anteil grüner Pflanzen am Bild. dichte_schaetzung: Pflanzen (vor Bestockung), Triebe oder Ähren je m², nur wenn ein Zählrahmen oder Maßstab sichtbar ist, sonst 0. bbch: -1 wenn nicht bestimmbar.
-einschaetzung: 2 bis 4 kurze, einfache Sätze auf Deutsch zum Zustand des Bestands, ohne Fachchinesisch. Keine Empfehlungen zu chemischen Pflanzenschutzmitteln oder mineralischem Stickstoff (Bio-Betrieb).
-fotohinweis: kurzer Tipp, wie das nächste Foto besser auswertbar wäre, oder leer.`;
-  const content=[];bilder.forEach(([d,t],i)=>{content.push({type:'text',text:`Bild ${i+1}: ${t}`});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d.split(',')[1]}})});content.push({type:'text',text});
+  const content=[];bilder.forEach(([d,t],i)=>{content.push({type:'text',text:`Bild ${i+1}: ${t}`});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d.split(',')[1]}})});content.push({type:'text',text:kiAuftrag(false)});
   const anfrage=mitFallback=>fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign({'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},mitFallback?{'anthropic-beta':'server-side-fallback-2026-07-01'}:{}),
     body:JSON.stringify(Object.assign({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium',format:{type:'json_schema',schema}},messages:[{role:'user',content}]},mitFallback?{fallbacks:'default'}:{}))});
-  $('b-ki').disabled=true;$('b-ki-status').textContent='KI wertet aus … (dauert meist 20–60 Sekunden)';
+  $('b-ki').disabled=true;$('b-ki-status').textContent='Claude wertet aus … (dauert meist 20–60 Sekunden)';
   try{let res=await anfrage(true);if(res.status===400)res=await anfrage(false);
     const j=await res.json().catch(()=>({}));
-    if(!res.ok){const m=res.status===401?'Der KI-Schlüssel wurde nicht angenommen.':res.status===429||res.status===529?'Die KI ist gerade ausgelastet. Bitte später nochmal.':res.status===402||/credit|billing/i.test(j?.error?.message||'')?'Kein Guthaben auf dem Anthropic-Konto.':'Fehler: '+(j?.error?.message||res.status);throw new Error(m)}
-    if(j.stop_reason==='refusal')throw new Error('Die KI hat die Auswertung abgelehnt.');
-    const t=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');const e=JSON.parse(t);
-    bRec.ki={...e,bbch:e.bbch>=0?e.bbch:null,datum:new Date().toISOString()};
-    if(e.bbch>=0&&(bRec.bbch===''||bRec.bbch==null))bRec.bbch=e.bbch;
-    for(const b of e.befunde||[])if(!bRec.beob[b.schluessel])bRec.beob[b.schluessel]=b.staerke==='stark'?2:1;
-    if(e.blattfarbe&&e.blattfarbe!=='unklar'&&!bRec.wahl.farbe)bRec.wahl.farbe=e.blattfarbe;
-    if(e.unkraut_groesse&&e.unkraut_groesse!=='keins'&&!bRec.wahl.ugr)bRec.wahl.ugr=e.unkraut_groesse;
-    bbchOptionen();beobZeichnen();kiErgebnisZeigen();auswerten();$('b-ki-status').textContent='Fertig. Die Vorschläge sind unten eingetragen, bitte kurz prüfen.'}
-  catch(err){$('b-ki-status').textContent=err instanceof TypeError?'Keine Verbindung zur KI (Internet?).':(err.message||'Auswertung fehlgeschlagen.')}
+    if(!res.ok){const m=res.status===401?'Der Schlüssel wurde nicht angenommen.':res.status===429||res.status===529?'Claude ist gerade ausgelastet. Bitte später nochmal.':res.status===402||/credit|billing/i.test(j?.error?.message||'')?'Kein Guthaben auf dem Anthropic-Konto.':'Fehler: '+(j?.error?.message||res.status);throw new Error(m)}
+    if(j.stop_reason==='refusal')throw new Error('Claude hat die Auswertung abgelehnt.');
+    const e=JSON.parse((j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));
+    kiUebernehmen(e);$('b-ki-status').textContent='Fertig. Die Vorschläge sind unten eingetragen, bitte kurz prüfen.'}
+  catch(err){$('b-ki-status').textContent=err instanceof TypeError?'Keine Verbindung (Internet?).':(err.message||'Auswertung fehlgeschlagen.')}
   finally{$('b-ki').disabled=!bFotos.some(Boolean)}};
 
 // ---------- Regeln: Bio-Empfehlungen ----------
